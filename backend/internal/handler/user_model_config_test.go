@@ -124,6 +124,31 @@ func TestBYOKModelConfigPersistsPerAccount(t *testing.T) {
 	}
 }
 
+// 配置文档现在由账号自己写：类型写错时必须当场拒绝。放进去以后前端每次水合都会
+// 在归一化阶段抛异常，这个账号的工作台就打不开了。
+func TestBYOKModelConfigRejectsMalformedChannels(t *testing.T) {
+	fixture := newBYOKModelConfigFixture(t, "user-a", true)
+	cases := []string{
+		`{"config":{"channels":"nope"}}`,
+		`{"config":{"channels":[{"id":"ch1","models":"not-an-array"}]}}`,
+		`{"config":{"channels":[{"id":"ch1","models":[{"id":"m1"}]}]}}`,
+		`{"config":{"channels":[{"id":"ch1","enabled":"yes"}]}}`,
+		`{"config":{"channels":[{"id":"ch1","headers":[{"name":1}]}]}}`,
+	}
+	for _, body := range cases {
+		response, parsed := doModelConfigRequest(t, fixture.router, http.MethodPut, body)
+		if response.Code != http.StatusBadRequest {
+			t.Fatalf("脏配置应回 400，body=%s 状态码=%d 响应=%s", body, response.Code, response.Body.String())
+		}
+		if parsed["code"] == nil {
+			t.Fatalf("错误响应应带业务码：%s", response.Body.String())
+		}
+	}
+	if view, _ := fixture.svc.LoadUserModelConfig("user-a"); view != nil {
+		t.Fatalf("脏配置不应落库，实际 %#v", view)
+	}
+}
+
 func TestBYOKModelConfigIsolatedBetweenAccounts(t *testing.T) {
 	first := newBYOKModelConfigFixture(t, "user-a", true)
 	body := `{"config":{"channels":[{"id":"mine","apiKey":"sk-user-a"}]}}`

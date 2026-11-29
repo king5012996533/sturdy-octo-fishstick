@@ -165,6 +165,10 @@ func RegisterWorkspaceRoutes(r *gin.RouterGroup, svc *app.Service) {
 				return
 			}
 			revision, err := svc.SaveUserModelConfig(user.ID, config, envelope.ExpectedRevision)
+			if errors.Is(err, app.ErrUserModelConfigInvalid) {
+				fail(c, http.StatusBadRequest, err)
+				return
+			}
 			if errors.Is(err, app.ErrModelConfigRevisionConflict) {
 				fail(c, http.StatusConflict, err)
 				return

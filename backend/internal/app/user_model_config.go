@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 
 	"infinite-canvas/backend/internal/repository"
@@ -53,6 +54,10 @@ func (s *Service) SaveUserModelConfig(userID string, config map[string]any, expe
 	if config == nil {
 		return 0, errors.New("用户模型配置不能为空")
 	}
+	if err := validateUserModelConfig(config); err != nil {
+		return 0, err
+	}
+
 	existing, err := s.LoadUserModelConfig(userID)
 	if err != nil {
 		return 0, err
@@ -65,7 +70,7 @@ func (s *Service) SaveUserModelConfig(userID string, config map[string]any, expe
 		return 0, errors.New("用户模型配置格式错误")
 	}
 	if len(encoded) > userModelConfigMaxBytes {
-		return 0, errors.New("用户模型配置超过 2MB 上限")
+		return 0, fmt.Errorf("%w：超过 2MB 上限", ErrUserModelConfigInvalid)
 	}
 	encrypted, err := s.encryptSettingSecret(string(encoded))
 	if err != nil {
@@ -76,6 +81,74 @@ func (s *Service) SaveUserModelConfig(userID string, config map[string]any, expe
 		return revision, ErrModelConfigRevisionConflict
 	}
 	return revision, err
+}
+
+// validateUserModelConfig 卡住前端归一化会直接抛异常的形状。
+//
+// 这份文档现在是账号自己写的：字段类型错一次（例如把模型列表写成字符串），
+// 前端每次水合都会在 normalizeChannels 里崩掉，这个账号的工作台就再也打不开了。
+// 服务端只校验"会崩"的最小结构，新增字段仍可自由透传。
+// ErrUserModelConfigInvalid 标记"用户写错了"，handler 据此回 400 而不是 500。
+var ErrUserModelConfigInvalid = errors.New("用户模型配置格式错误")
+
+func validateUserModelConfig(config map[string]any) error {
+	rawChannels, present := config["channels"]
+	if !present || rawChannels == nil {
+		return nil
+	}
+	channels, ok := rawChannels.([]any)
+	if !ok {
+		return fmt.Errorf("%w：channels 必须是数组", ErrUserModelConfigInvalid)
+	}
+	for _, raw := range channels {
+		channel, ok := raw.(map[string]any)
+		if !ok {
+			return fmt.Errorf("%w：渠道必须是对象", ErrUserModelConfigInvalid)
+		}
+		for _, key := range []string{"id", "name", "baseUrl", "apiKey", "secretKey", "apiFormat", "interfaceType"} {
+			if value, exists := channel[key]; exists && value != nil {
+				if _, ok := value.(string); !ok {
+					return fmt.Errorf("%w：渠道 %s 必须是字符串", ErrUserModelConfigInvalid, key)
+				}
+			}
+		}
+		if value, exists := channel["models"]; exists && value != nil {
+			models, ok := value.([]any)
+			if !ok {
+				return fmt.Errorf("%w：渠道 models 必须是数组", ErrUserModelConfigInvalid)
+			}
+			for _, model := range models {
+				if _, ok := model.(string); !ok {
+					return fmt.Errorf("%w：渠道 models 只能包含字符串", ErrUserModelConfigInvalid)
+				}
+			}
+		}
+		if value, exists := channel["headers"]; exists && value != nil {
+			headers, ok := value.([]any)
+			if !ok {
+				return fmt.Errorf("%w：渠道 headers 必须是数组", ErrUserModelConfigInvalid)
+			}
+			for _, header := range headers {
+				entry, ok := header.(map[string]any)
+				if !ok {
+					return fmt.Errorf("%w：headers 每条必须是对象", ErrUserModelConfigInvalid)
+				}
+				for _, key := range []string{"name", "value"} {
+					if v, exists := entry[key]; exists && v != nil {
+						if _, ok := v.(string); !ok {
+							return fmt.Errorf("%w：headers 的 name/value 必须是字符串", ErrUserModelConfigInvalid)
+						}
+					}
+				}
+			}
+		}
+		if value, exists := channel["enabled"]; exists && value != nil {
+			if _, ok := value.(bool); !ok {
+				return fmt.Errorf("%w：渠道 enabled 必须是布尔值", ErrUserModelConfigInvalid)
+			}
+		}
+	}
+	return nil
 }
 
 // ErrModelConfigRevisionConflict 让 handler 层不必直接依赖 repository 的错误类型。

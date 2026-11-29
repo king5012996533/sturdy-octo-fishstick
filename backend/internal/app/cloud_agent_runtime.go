@@ -1131,6 +1131,12 @@ func (s *Service) enqueueCloudAgentTask(run *model.CloudAgentExecution, state *c
 		}
 		return err
 	}
+	if err = s.hydrateUserChannelSecrets(run.UserID, input); err != nil {
+		if media != nil {
+			return s.cloudAgentMediaError(run, state, "admission", false, false, err)
+		}
+		return err
+	}
 	if media != nil {
 		requested, _ := req.Input["config"].(map[string]any)
 		resolved, _ := input["config"].(map[string]any)

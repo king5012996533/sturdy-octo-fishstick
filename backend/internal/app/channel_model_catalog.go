@@ -125,6 +125,9 @@ func (s *Service) FetchChannelModelCatalog(ctx context.Context, actor *model.Use
 	if err := s.resolveChannelModelsRequest(&input); err != nil {
 		return nil, err
 	}
+	if err := s.resolveChannelModelCatalogSecret(actor.ID, &input); err != nil {
+		return nil, err
+	}
 	baseURL := strings.TrimRight(strings.TrimSpace(input.BaseURL), "/")
 	apiKey := strings.TrimSpace(input.APIKey)
 	if baseURL == "" {

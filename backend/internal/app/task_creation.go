@@ -34,6 +34,10 @@ func (s *Service) CreateTask(userID string, req CreateTaskRequest) (*model.Task,
 	}
 	task := staged.task
 	normalizedInput := staged.input
+	// BYOK：前端只有脱敏占位符，真实 Key 在账号自己的配置里，入队前换回来。
+	if err := s.hydrateUserChannelSecrets(userID, normalizedInput); err != nil {
+		return nil, err
+	}
 	policy, err := s.RuntimePolicy()
 	if err != nil {
 		return nil, err

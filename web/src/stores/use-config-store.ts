@@ -1071,8 +1071,11 @@ function normalizeChannelInterfaceType(value: unknown): ChannelInterfaceType | u
     return normalizeModelProtocol(value);
 }
 
-function uniqueRawModels(models: string[]) {
-    return Array.from(new Set((models || []).map(normalizeRawModelName).filter(Boolean)));
+function uniqueRawModels(models: unknown) {
+    // 配置可能来自服务端、旧版本或手工改动：非法形状退化成空列表，而不是抛异常。
+    // 这里抛一次，整个工作台水合就会失败，用户连修的地方都进不去。
+    if (!Array.isArray(models)) return [];
+    return Array.from(new Set(models.filter((model): model is string => typeof model === "string").map(normalizeRawModelName).filter(Boolean)));
 }
 
 function uniqueModelOptions(models: string[]) {
