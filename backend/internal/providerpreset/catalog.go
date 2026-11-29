@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"strings"
 )
 
@@ -33,7 +34,22 @@ type ChannelPreset struct {
 
 var builtins = mustLoadCatalog()
 
+// BuiltinChannelsEnabled 决定是否向工作区注入内置渠道预设。
+//
+// BYOK 部署（用户自备 API Key）通过 CANVAS_DISABLE_BUILTIN_CHANNELS 关闭注入，
+// 模型配置页就只呈现用户自己添加的渠道；商业站不设置该变量，行为保持不变。
+func BuiltinChannelsEnabled() bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("CANVAS_DISABLE_BUILTIN_CHANNELS"))) {
+	case "1", "true", "yes", "on":
+		return false
+	}
+	return true
+}
+
 func BuiltinChannels() []ChannelPreset {
+	if !BuiltinChannelsEnabled() {
+		return nil
+	}
 	result := make([]ChannelPreset, len(builtins))
 	for index := range builtins {
 		result[index] = builtins[index].Clone()

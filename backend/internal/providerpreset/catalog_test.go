@@ -62,3 +62,15 @@ func TestCatalogSkipsAppleDoubleSidecarFiles(t *testing.T) {
 		t.Fatalf("unexpected presets: %#v", presets)
 	}
 }
+
+func TestBuiltinChannelsCanBeDisabledForBYOKDeployments(t *testing.T) {
+	t.Setenv("CANVAS_DISABLE_BUILTIN_CHANNELS", "")
+	if len(BuiltinChannels()) == 0 {
+		t.Fatal("builtin channels must stay enabled by default")
+	}
+
+	t.Setenv("CANVAS_DISABLE_BUILTIN_CHANNELS", "true")
+	if got := BuiltinChannels(); len(got) != 0 {
+		t.Fatalf("expected no builtin channels, got %d", len(got))
+	}
+}
