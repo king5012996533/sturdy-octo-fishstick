@@ -1,24 +1,25 @@
 import { App, Button } from "antd";
-import { ArrowLeft, RadioTower, UserRound } from "lucide-react";
+import { ArrowLeft, Bot, RadioTower, UserRound } from "lucide-react";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { useConfigStore, useEffectiveConfig } from "@/stores/use-config-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { LazyHostedAccountCenter } from "@/lib/hosted-module-loader";
+import { AgentConnectionCard } from "./agent-connection-card";
 import { ChannelSettingsPane, channelValidationError, focusInvalidChannelField, isChannelReady } from "./channel-settings-pane";
 import { ModelConnectionGuide } from "../create/model-connection-guide";
 import { ModelDefaultGrid } from "./model-default-grid";
 
-type ConfigSectionKey = "channels" | "models" | "account";
+import "./account-center.css";
+
+type ConfigSectionKey = "channels" | "models" | "mcp" | "account";
 
 const HostedAccountCenter = LazyHostedAccountCenter;
 
-const configSections: Array<{ key: ConfigSectionKey; label: string; description: string; icon: ReactNode }> = [
-    { key: "channels", label: "个人渠道", description: "模型服务与个人工作流", icon: <RadioTower className="size-4" /> },
-];
+const configSections: Array<{ key: ConfigSectionKey; label: string; description: string; icon: ReactNode }> = [{ key: "channels", label: "个人渠道", description: "模型服务与个人工作流", icon: <RadioTower className="size-4" /> }];
 
-const configSectionKeys: ConfigSectionKey[] = ["channels", "models", "account"];
+const configSectionKeys: ConfigSectionKey[] = ["channels", "models", "mcp", "account"];
 
 export function isConfigSection(value: string | null): value is ConfigSectionKey {
     return configSectionKeys.some((key) => key === value);
@@ -51,13 +52,10 @@ export default function SettingsPage() {
     // 托管 BYOK 形态下，账户页与渠道配置都在这一页：用户既要能填自己的 Key，
     // 也要能查到用量与协议留痕，不能因为开了渠道入口就把账户页挤掉。
     // BYOK 站不卖积分，平台托管形态仍保留余额入口，因此标签按形态区分。
-    const accountSection = useMemo(
-        () => ({ key: "account" as const, label: customChannelsEnabled ? "账户" : "账户与积分", description: "资料、用量与协议留痕", icon: <UserRound className="size-4" /> }),
-        [customChannelsEnabled],
-    );
+    const accountSection = useMemo(() => ({ key: "account" as const, label: customChannelsEnabled ? "账户" : "账户与积分", description: "资料、用量与协议留痕", icon: <UserRound className="size-4" /> }), [customChannelsEnabled]);
     const visibleConfigSections = useMemo(() => {
         const sections = customChannelsEnabled ? configSections : configSections.filter((section) => section.key !== "channels");
-        return HostedAccountCenter ? [...sections, accountSection] : sections;
+        return HostedAccountCenter ? [...sections, { key: "mcp" as const, label: "Agent 接入", description: "授权 Claude Code、Codex 等外部 Agent", icon: <Bot className="size-4" /> }, accountSection] : sections;
     }, [accountSection, customChannelsEnabled]);
 
     const isVisibleConfigSection = (value: string | null): value is ConfigSectionKey => isConfigSection(value) && visibleConfigSections.some((section) => section.key === value);
@@ -72,7 +70,7 @@ export default function SettingsPage() {
             setActiveTab(requestedSection);
             return;
         }
-        setActiveTab((current) => visibleConfigSections.some((section) => section.key === current) ? current : fallbackSection);
+        setActiveTab((current) => (visibleConfigSections.some((section) => section.key === current) ? current : fallbackSection));
     }, [customChannelsEnabled, fallbackSection, requestedSection, visibleConfigSections]);
 
     const selectSection = (section: ConfigSectionKey) => {
@@ -101,7 +99,7 @@ export default function SettingsPage() {
 
     // 托管形态没有任何用户可配置项：模型与执行凭证都在平台侧，这里换成账户页，
     // 让"去配置模型"这个入口落到一个能回答"我用了多少"的地方，而不是一个空表单。
-    if (HostedAccountCenter && !customChannelsEnabled) {
+    if (HostedAccountCenter && !customChannelsEnabled && requestedSection !== "mcp") {
         return (
             <Suspense fallback={null}>
                 <HostedAccountCenter />
@@ -128,6 +126,13 @@ export default function SettingsPage() {
                 <HostedAccountCenter />
             </Suspense>
         ) : null,
+        mcp: HostedAccountCenter ? (
+            <SettingsPane>
+                <div className="mx-auto w-full max-w-[820px] pb-10">
+                    <AgentConnectionCard />
+                </div>
+            </SettingsPane>
+        ) : null,
         models: (
             <SettingsPane>
                 <div className="settings-pane-header">
@@ -137,7 +142,7 @@ export default function SettingsPage() {
                     </div>
                 </div>
                 <div className="settings-section">
-                            <ModelDefaultGrid config={effectiveConfig} onChange={(key, model) => updateConfig(key, model)} onOpenChannels={customChannelsEnabled ? () => selectSection("channels") : undefined} />
+                    <ModelDefaultGrid config={effectiveConfig} onChange={(key, model) => updateConfig(key, model)} onOpenChannels={customChannelsEnabled ? () => selectSection("channels") : undefined} />
                 </div>
             </SettingsPane>
         ),
@@ -149,17 +154,19 @@ export default function SettingsPage() {
             {shouldPromptContinue ? (
                 <div className="settings-topbar shrink-0">
                     <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-                        <Button icon={<ArrowLeft className="size-4" />} onClick={() => navigate(-1)}>返回创作</Button>
-                        <Button type="primary" onClick={finishConfig}>保存并返回</Button>
+                        <Button icon={<ArrowLeft className="size-4" />} onClick={() => navigate(-1)}>
+                            返回创作
+                        </Button>
+                        <Button type="primary" onClick={finishConfig}>
+                            保存并返回
+                        </Button>
                     </div>
                 </div>
             ) : null}
             <div className="settings-library-frame flex min-h-0 flex-1 flex-col md:flex-row">
                 <section className="settings-content flex min-h-0 min-w-0 flex-1 flex-col">
                     <div className="app-workspace-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 md:px-6 md:py-5">
-                        <div className="settings-pane-root mx-auto w-full max-w-none">
-                            {panes[activeTab]}
-                        </div>
+                        <div className="settings-pane-root mx-auto w-full max-w-none">{panes[activeTab]}</div>
                     </div>
                 </section>
             </div>

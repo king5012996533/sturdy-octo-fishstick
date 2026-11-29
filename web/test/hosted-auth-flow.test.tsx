@@ -283,6 +283,9 @@ describe("hosted auth logout", () => {
         // 用户中心必须从账户菜单进得去，否则整页只能靠手输地址打开。
         expect(panel).toContain('data-testid="hosted-auth-account-center"');
         expect(panel).toContain('href="/settings?section=account"');
+        // MCP 是给外部 Agent 的正式入口，不能只藏在用户中心里；账户菜单要能一步到达。
+        expect(panel).toContain('data-testid="hosted-auth-mcp-center"');
+        expect(panel).toContain('href="/settings?section=mcp"');
     });
 
     test("BYOK 站不展示积分中心，平台形态才保留", () => {
@@ -296,6 +299,7 @@ describe("hosted auth logout", () => {
         expect(byokPanel).not.toContain('data-testid="hosted-auth-account-wallet"');
         // BYOK 没有平台货架，空白的模型广场不进菜单。
         expect(byokPanel).not.toContain('data-testid="hosted-auth-account-models"');
+        expect(byokPanel).toContain('data-testid="hosted-auth-mcp-center"');
 
         const platformPanel = renderToStaticMarkup(
             <MemoryRouter>

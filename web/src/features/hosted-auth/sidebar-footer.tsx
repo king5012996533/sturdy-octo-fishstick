@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Boxes, ChevronsUpDown, CircleDollarSign, CircleUserRound, LifeBuoy, LogOut, Mail, UserRound } from "lucide-react";
+import { Bot, Boxes, ChevronsUpDown, CircleDollarSign, CircleUserRound, LifeBuoy, LogOut, Mail, UserRound } from "lucide-react";
 import { Popover } from "antd";
 import { Link } from "react-router";
 
@@ -80,6 +80,16 @@ export function HostedAuthAccountPanel({ onLogout, pending, onNavigate, byok: by
             >
                 <UserRound className="size-4 shrink-0" />
                 <span>用户中心</span>
+            </Link>
+
+            <Link
+                to="/settings?section=mcp"
+                onClick={onNavigate}
+                data-testid="hosted-auth-mcp-center"
+                className="flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-[13px] text-foreground/80 transition-colors hover:bg-foreground/5 focus-visible:outline focus-visible:outline-2"
+            >
+                <Bot className="size-4 shrink-0" />
+                <span>Agent 接入</span>
             </Link>
 
             {/* 余额、帮助与模型介绍都归到"我的"这一层：它们不是创作路径上的一步，
@@ -191,13 +201,7 @@ export function HostedAuthTopbarAccount() {
 
     return (
         <Popover trigger="click" open={open} onOpenChange={setOpen} placement="bottomRight" content={<HostedAuthAccountPanel onLogout={logout} pending={pending} onNavigate={() => setOpen(false)} />}>
-            <button
-                type="button"
-                aria-label="账户菜单与退出登录"
-                aria-expanded={open}
-                data-testid="hosted-auth-topbar-account"
-                className="creation-top-action is-account"
-            >
+            <button type="button" aria-label="账户菜单与退出登录" aria-expanded={open} data-testid="hosted-auth-topbar-account" className="creation-top-action is-account">
                 {user ? <UserAvatar user={user} className="size-6 shrink-0 rounded-full" /> : <CircleUserRound className="size-4" aria-hidden />}
                 <span className="creation-top-account-name">{label}</span>
             </button>
@@ -219,7 +223,7 @@ export function HostedAuthSidebarFooter({ collapsed }: { collapsed: boolean }) {
     // 收起态不渲染任何 span：宽度只剩 40px，除图标外的一切都只会被裁掉半截。
     if (collapsed) {
         return (
-        <Popover trigger="click" open={open} onOpenChange={setOpen} placement="rightBottom" content={<HostedAuthAccountPanel onLogout={handleLogout} pending={pending} onNavigate={() => setOpen(false)} />}>
+            <Popover trigger="click" open={open} onOpenChange={setOpen} placement="rightBottom" content={<HostedAuthAccountPanel onLogout={handleLogout} pending={pending} onNavigate={() => setOpen(false)} />}>
                 <button
                     type="button"
                     aria-label="账户菜单与退出登录"

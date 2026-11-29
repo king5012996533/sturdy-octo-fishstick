@@ -2,6 +2,8 @@
 
 Kinotv 附带一个 stdio MCP server（`backend/cmd/mcp`）。Claude Code、Claude Desktop 或其他 MCP 客户端可以通过它拉起 Agent、在画布上执行创作任务、处理审批并查询生成结果。
 
+托管站点在左侧导航的「Agent 接入」里创建访问令牌；账户菜单和命令面板也提供同一入口。创建后可直接复制 Claude Code / Claude Desktop / Codex 配置。
+
 MCP server 有两种运行方式：
 
 - **内嵌本地模式（默认）**：启动一个仅监听 `127.0.0.1` 的桌面 profile 后端实例，用随机启动令牌调用 `/agent/runs`、`/tasks` 与 `/canvas-projects`。
@@ -36,6 +38,12 @@ Claude Desktop（`claude_desktop_config.json`）：
 }
 ```
 
+Codex（`codex mcp add` 会写入 `~/.codex/config.toml`）：
+
+```bash
+codex mcp add kinotv -- /absolute/path/to/kinotv-mcp
+```
+
 默认使用桌面应用的数据目录（macOS 为 `~/Library/Application Support/BeefTV`，Windows 为 `%AppData%\BeefTV`）。这样 MCP 创建的运行、画布和生成结果与桌面应用共用同一份工作区。
 
 可用环境变量：
@@ -57,7 +65,7 @@ Claude Desktop（`claude_desktop_config.json`）：
 
 设置 `KINOTV_MCP_BASE_URL` 后，MCP 不启动内嵌后端，也不会启动 Agent 调度器；它假设目标 Kinotv 服务已经在运行。
 
-托管实例推荐使用个人访问令牌。在 Kinotv 设置页的“连接 Agent（MCP）”卡片里创建令牌，复制现成的 Claude Code / Claude Desktop 配置即可：
+托管实例推荐使用个人访问令牌。在 Kinotv 设置页的「Agent 接入」里创建令牌，复制现成的 Claude Code / Claude Desktop / Codex 配置即可：
 
 ```bash
 claude mcp add kinotv \
@@ -80,6 +88,15 @@ Claude Desktop 配置：
     }
   }
 }
+```
+
+Codex 配置：
+
+```bash
+codex mcp add kinotv \
+  --env KINOTV_MCP_BASE_URL=https://kinotv.example.com \
+  --env KINOTV_MCP_ACCESS_TOKEN=ktv_mcp_... \
+  -- /absolute/path/to/kinotv-mcp
 ```
 
 令牌只保存哈希，创建时显示一次；可以设置 7/30/90/365 天有效期，并随时在设置页吊销。可用范围限定为 Agent 运行、画布、任务查询和模型目录读取；任务创建、模型配置写入和其他接口一律拒绝。
@@ -187,7 +204,7 @@ MCP server 只负责把审批请求和决定传给后端。审批结果绑定用
 
 ## 连接管理与接口
 
-设置页「连接 Agent（MCP）」提供令牌创建、列表、吊销和配置复制。接口：
+设置页「Agent 接入」提供令牌创建、列表、吊销和配置复制。接口：
 
 - `GET /api/integrations/mcp/status`：连接地址、有效令牌数
 - `GET /api/integrations/mcp/tokens`：当前账号的令牌列表

@@ -140,7 +140,9 @@
 .account-avatar-button {
     padding: 0;
     cursor: pointer;
-    transition: border-color var(--user-motion), box-shadow var(--user-motion);
+    transition:
+        border-color var(--user-motion),
+        box-shadow var(--user-motion);
 }
 
 .account-avatar-button:hover:not(:disabled),
@@ -244,6 +246,1348 @@
     font-size: 12px;
     line-height: 1.6;
     color: var(--user-ink);
+}
+
+/* ---------- 外部 Agent 接入 ----------
+
+   这一页的主对象是“被授权的 Agent”，不是 Token。因此页面先给连接身份、
+   权限、预算和有效期；服务地址与协议收进最后的折叠区，创建凭证只在成功页出现。 */
+
+.agent-access {
+    overflow: hidden;
+    border: 1px solid var(--user-border);
+    border-radius: var(--user-radius-card);
+    background: var(--user-surface);
+}
+
+.agent-access-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 22px 24px 18px;
+}
+
+.agent-access-heading {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.agent-access-mark {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--user-accent) 17%, var(--user-border));
+    border-radius: 13px;
+    background: color-mix(in srgb, var(--user-accent) 9%, var(--user-surface-muted));
+    color: var(--user-accent);
+}
+
+.agent-access-mark > svg {
+    width: 20px;
+    height: 20px;
+}
+
+.agent-access-copy {
+    min-width: 0;
+    padding-top: 1px;
+}
+
+.agent-access-copy h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: var(--user-ink);
+}
+
+.agent-access-copy p {
+    max-width: 570px;
+    margin: 5px 0 0;
+    font-size: 12px;
+    line-height: 1.65;
+    color: var(--user-ink-soft);
+}
+
+.agent-access-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding-top: 1px;
+}
+
+.agent-access-overview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    border-top: 1px solid var(--user-border);
+    border-bottom: 1px solid var(--user-border);
+    background: color-mix(in srgb, var(--user-surface-muted) 56%, var(--user-surface));
+    padding: 10px 24px;
+    font-size: 11px;
+    color: var(--user-ink-soft);
+}
+
+.agent-access-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    color: var(--user-ink-muted);
+}
+
+.agent-access-count > i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #22a06b;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #22a06b 11%, transparent);
+}
+
+.agent-access-error {
+    margin: 16px 24px 0;
+}
+
+.agent-budget-request {
+    margin: 18px 24px 0;
+    border: 1px solid color-mix(in srgb, #d58b1c 26%, var(--user-border));
+    border-radius: 13px;
+    background: color-mix(in srgb, #d58b1c 5%, var(--user-surface));
+    padding: 14px;
+}
+
+.agent-budget-request-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.agent-budget-request-icon {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    place-items: center;
+    border-radius: 9px;
+    background: color-mix(in srgb, #d58b1c 12%, transparent);
+    color: color-mix(in srgb, #b87512 76%, var(--user-ink));
+}
+
+.agent-budget-request-icon > svg {
+    width: 15px;
+    height: 15px;
+}
+
+.agent-budget-request h3 {
+    margin: 1px 0 0;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--user-ink);
+}
+
+.agent-budget-request p {
+    margin: 3px 0 0;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--user-ink-soft);
+}
+
+.agent-budget-request-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    border-top: 1px solid color-mix(in srgb, #d58b1c 16%, var(--user-border));
+    padding-top: 12px;
+}
+
+.agent-budget-request-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+    color: var(--user-ink);
+}
+
+.agent-budget-request-copy > span:nth-child(2),
+.agent-budget-request-copy small {
+    color: var(--user-ink-soft);
+}
+
+.agent-budget-request-copy small {
+    font-family: var(--font-mono);
+    font-size: 10px;
+}
+
+.agent-connections {
+    padding: 20px 24px 22px;
+}
+
+.agent-section-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.agent-section-head h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--user-ink);
+}
+
+.agent-section-head p {
+    margin: 3px 0 0;
+    font-size: 11px;
+    color: var(--user-ink-soft);
+}
+
+.agent-section-head > span {
+    display: grid;
+    min-width: 22px;
+    height: 22px;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--user-surface-muted);
+    padding: 0 7px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--user-ink-muted);
+}
+
+.agent-connection-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.agent-connection-item {
+    border: 1px solid var(--user-border);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--user-surface-muted) 30%, var(--user-surface));
+    padding: 14px;
+    transition:
+        border-color var(--user-motion),
+        background var(--user-motion);
+}
+
+.agent-connection-item:hover {
+    border-color: var(--user-border-strong);
+    background: color-mix(in srgb, var(--user-surface-muted) 46%, var(--user-surface));
+}
+
+.agent-connection-item.is-inactive {
+    background: var(--user-surface);
+    opacity: 0.72;
+}
+
+.agent-connection-identity {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 11px;
+}
+
+.agent-client-mark {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    place-items: center;
+    border: 1px solid var(--user-border);
+    border-radius: 11px;
+    background: var(--user-surface-muted);
+    color: var(--user-ink-muted);
+}
+
+.agent-client-mark > svg {
+    width: 18px;
+    height: 18px;
+}
+
+.agent-client-mark.is-claude-code,
+.agent-client-mark.is-claude-desktop {
+    border-color: color-mix(in srgb, #d97757 22%, var(--user-border));
+    background: color-mix(in srgb, #d97757 10%, var(--user-surface-muted));
+    color: color-mix(in srgb, #c35f3f 74%, var(--user-ink));
+}
+
+.agent-client-mark.is-codex {
+    border-color: color-mix(in srgb, var(--user-ink) 13%, var(--user-border));
+    background: color-mix(in srgb, var(--user-ink) 7%, var(--user-surface-muted));
+    color: var(--user-ink);
+}
+
+.agent-client-mark.is-other {
+    border-color: color-mix(in srgb, var(--user-accent) 18%, var(--user-border));
+    background: color-mix(in srgb, var(--user-accent) 8%, var(--user-surface-muted));
+    color: var(--user-accent);
+}
+
+.agent-connection-identity > div {
+    min-width: 0;
+    flex: 1;
+}
+
+.agent-connection-title {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+}
+
+.agent-connection-title h4 {
+    max-width: min(420px, 100%);
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--user-ink);
+}
+
+.agent-connection-identity p {
+    margin: 2px 0 0;
+    font-size: 11px;
+    color: var(--user-ink-soft);
+}
+
+.agent-status {
+    --agent-status-color: var(--user-ink-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid color-mix(in srgb, var(--agent-status-color) 18%, var(--user-border));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--agent-status-color) 8%, transparent);
+    padding: 2px 7px;
+    font-size: 10px;
+    font-weight: 550;
+    color: color-mix(in srgb, var(--agent-status-color) 78%, var(--user-ink));
+}
+
+.agent-status > i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--agent-status-color);
+}
+
+.agent-status.is-active {
+    --agent-status-color: #22a06b;
+}
+
+.agent-status.is-expired {
+    --agent-status-color: #d58b1c;
+}
+
+.agent-status.is-revoked {
+    --agent-status-color: #85858d;
+}
+
+.agent-connection-facts {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(120px, 0.7fr) minmax(110px, 0.65fr);
+    gap: 14px;
+    margin: 12px 0 0;
+    border-top: 1px solid var(--user-border);
+    padding-top: 11px;
+}
+
+.agent-connection-facts > div {
+    min-width: 0;
+}
+
+.agent-connection-facts dt {
+    margin-bottom: 4px;
+    font-size: 10px;
+    color: var(--user-ink-soft);
+}
+
+.agent-connection-facts dd {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 520;
+    line-height: 1.5;
+    color: var(--user-ink-muted);
+}
+
+.agent-connection-facts small {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1.5;
+    color: var(--user-ink-soft);
+}
+
+.agent-scope-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.agent-scope-list > span {
+    border: 1px solid var(--user-border);
+    border-radius: 5px;
+    background: var(--user-surface-muted);
+    padding: 1px 5px;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--user-ink-muted);
+}
+
+.agent-connection-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 11px;
+    border-top: 1px solid var(--user-border);
+    padding-top: 8px;
+}
+
+.agent-credential {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--user-ink-soft);
+}
+
+.agent-credential > svg {
+    width: 12px;
+    height: 12px;
+}
+
+.agent-empty {
+    display: flex;
+    min-height: 156px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--user-border-strong);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--user-surface-muted) 28%, transparent);
+    padding: 24px;
+    text-align: center;
+}
+
+.agent-empty-mark {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--user-surface-muted);
+    color: var(--user-ink-soft);
+}
+
+.agent-empty-mark > svg {
+    width: 19px;
+    height: 19px;
+}
+
+.agent-empty strong {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--user-ink);
+}
+
+.agent-empty p {
+    max-width: 390px;
+    margin: 4px 0 0;
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--user-ink-soft);
+}
+
+.agent-inactive {
+    margin-top: 12px;
+    border-top: 1px solid var(--user-border);
+    padding-top: 2px;
+}
+
+.agent-inactive-toggle {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    border: 0;
+    background: none;
+    padding: 9px 1px 6px;
+    font: inherit;
+    font-size: 11px;
+    color: var(--user-ink-soft);
+    cursor: pointer;
+}
+
+.agent-inactive-toggle:hover {
+    color: var(--user-ink);
+}
+
+.agent-inactive-toggle > span:last-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.agent-inactive-toggle svg {
+    width: 13px;
+    height: 13px;
+    transition: transform var(--user-motion);
+}
+
+.agent-inactive-toggle svg.is-open {
+    transform: rotate(180deg);
+}
+
+.agent-connection-list-inactive {
+    padding-top: 6px;
+}
+
+.agent-service-info {
+    border-top: 1px solid var(--user-border);
+    background: color-mix(in srgb, var(--user-surface-muted) 33%, var(--user-surface));
+}
+
+.agent-service-toggle {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 10px;
+    border: 0;
+    background: none;
+    padding: 14px 24px;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.agent-service-toggle:hover {
+    background: color-mix(in srgb, var(--user-surface-muted) 48%, transparent);
+}
+
+.agent-service-toggle-icon {
+    display: grid;
+    width: 29px;
+    height: 29px;
+    flex: none;
+    place-items: center;
+    border: 1px solid var(--user-border);
+    border-radius: 8px;
+    background: var(--user-surface);
+    color: var(--user-ink-soft);
+}
+
+.agent-service-toggle-icon > svg {
+    width: 14px;
+    height: 14px;
+}
+
+.agent-service-toggle-copy {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.agent-service-toggle-copy b {
+    font-size: 11px;
+    font-weight: 620;
+    color: var(--user-ink-muted);
+}
+
+.agent-service-toggle-copy small {
+    font-size: 10px;
+    color: var(--user-ink-soft);
+}
+
+.agent-service-toggle > svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    color: var(--user-ink-soft);
+    transition: transform var(--user-motion);
+}
+
+.agent-service-toggle > svg.is-open {
+    transform: rotate(180deg);
+}
+
+.agent-service-body {
+    border-top: 1px solid var(--user-border);
+    padding: 14px 24px 17px;
+}
+
+.agent-service-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.agent-service-row > span {
+    flex: none;
+    font-size: 11px;
+    color: var(--user-ink-soft);
+}
+
+.agent-service-row > div {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 5px;
+}
+
+.agent-service-row code {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--user-ink-muted);
+}
+
+.agent-service-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 13px;
+    border-top: 1px solid var(--user-border);
+    padding-top: 12px;
+}
+
+.agent-service-facts > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.agent-service-facts span {
+    font-size: 10px;
+    color: var(--user-ink-soft);
+}
+
+.agent-service-facts b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 520;
+    color: var(--user-ink-muted);
+}
+
+.agent-service-body > p {
+    margin: 12px 0 0;
+    font-size: 10px;
+    line-height: 1.55;
+    color: var(--user-ink-soft);
+}
+
+/* ---------- 创建连接的三步弹窗 ---------- */
+
+.agent-create-modal .ant-modal-content {
+    overflow: hidden;
+    border: 1px solid var(--user-border);
+    border-radius: 19px;
+    background: var(--user-surface);
+    padding: 0;
+}
+
+.agent-create-modal .ant-modal-close {
+    top: 18px;
+    right: 18px;
+}
+
+.agent-create-shell {
+    color: var(--user-ink);
+}
+
+.agent-create-head {
+    padding: 26px 64px 0 28px;
+}
+
+.agent-create-kicker {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--user-accent);
+}
+
+.agent-create-head h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 660;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+
+.agent-create-head p {
+    max-width: 580px;
+    margin: 6px 0 0;
+    font-size: 12px;
+    line-height: 1.65;
+    color: var(--user-ink-soft);
+}
+
+.agent-flow-progress {
+    display: flex;
+    align-items: center;
+    padding: 19px 28px 16px;
+}
+
+.agent-flow-step {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 7px;
+    color: var(--user-ink-soft);
+}
+
+.agent-flow-step > span {
+    display: grid;
+    width: 21px;
+    height: 21px;
+    place-items: center;
+    border: 1px solid var(--user-border-strong);
+    border-radius: 50%;
+    background: var(--user-surface);
+    font-family: var(--font-mono);
+    font-size: 9px;
+}
+
+.agent-flow-step > span > svg {
+    width: 11px;
+    height: 11px;
+}
+
+.agent-flow-step b {
+    font-size: 10px;
+    font-weight: 550;
+}
+
+.agent-flow-step.is-current {
+    color: var(--user-ink);
+}
+
+.agent-flow-step.is-current > span {
+    border-color: var(--user-accent);
+    background: var(--user-accent);
+    color: var(--user-accent-foreground, #fff);
+}
+
+.agent-flow-step.is-done {
+    color: var(--user-ink-muted);
+}
+
+.agent-flow-step.is-done > span {
+    border-color: color-mix(in srgb, #22a06b 30%, var(--user-border));
+    background: color-mix(in srgb, #22a06b 11%, var(--user-surface));
+    color: #22a06b;
+}
+
+.agent-flow-progress > i {
+    height: 1px;
+    flex: 1;
+    margin: 0 11px;
+    background: var(--user-border);
+}
+
+.agent-flow-progress > i.is-done {
+    background: color-mix(in srgb, #22a06b 34%, var(--user-border));
+}
+
+.agent-create-body {
+    min-height: 318px;
+    padding: 2px 28px 22px;
+}
+
+.agent-client-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.agent-client-option {
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 11px;
+    border: 1px solid var(--user-border);
+    border-radius: 13px;
+    background: var(--user-surface);
+    padding: 13px;
+    font: inherit;
+    text-align: left;
+    color: var(--user-ink);
+    cursor: pointer;
+    transition:
+        border-color var(--user-motion),
+        background var(--user-motion),
+        box-shadow var(--user-motion);
+}
+
+.agent-client-option:hover {
+    border-color: var(--user-border-strong);
+    background: color-mix(in srgb, var(--user-surface-muted) 34%, var(--user-surface));
+}
+
+.agent-client-option.is-selected {
+    border-color: color-mix(in srgb, var(--user-accent) 52%, var(--user-border));
+    background: color-mix(in srgb, var(--user-accent) 5%, var(--user-surface));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--user-accent) 8%, transparent);
+}
+
+.agent-client-copy {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.agent-client-copy > span {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.agent-client-copy b {
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.agent-client-copy em {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--user-accent) 10%, transparent);
+    padding: 1px 5px;
+    font-size: 9px;
+    font-style: normal;
+    font-weight: 600;
+    color: var(--user-accent);
+}
+
+.agent-client-copy small {
+    font-size: 10px;
+    line-height: 1.5;
+    color: var(--user-ink-soft);
+}
+
+.agent-client-check {
+    display: grid;
+    width: 17px;
+    height: 17px;
+    flex: none;
+    place-items: center;
+    border: 1px solid var(--user-border-strong);
+    border-radius: 50%;
+    background: var(--user-surface);
+    color: var(--user-surface);
+}
+
+.agent-client-option.is-selected .agent-client-check {
+    border-color: var(--user-accent);
+    background: var(--user-accent);
+    color: var(--user-accent-foreground, #fff);
+}
+
+.agent-client-check > svg {
+    width: 10px;
+    height: 10px;
+}
+
+.agent-auth-client {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+    border: 1px solid var(--user-border);
+    border-radius: 12px;
+    background: var(--user-surface-muted);
+    padding: 9px 10px;
+}
+
+.agent-auth-client .agent-client-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+}
+
+.agent-auth-client .agent-client-mark > svg {
+    width: 15px;
+    height: 15px;
+}
+
+.agent-auth-client > div {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.agent-auth-client b {
+    font-size: 11px;
+    font-weight: 620;
+}
+
+.agent-auth-client span {
+    font-size: 10px;
+    color: var(--user-ink-soft);
+}
+
+.agent-auth-form .ant-form-item {
+    margin-bottom: 14px;
+}
+
+.agent-auth-form .ant-form-item-label {
+    padding-bottom: 5px;
+}
+
+.agent-auth-form .ant-form-item-label > label {
+    height: auto;
+    font-size: 11px;
+    font-weight: 550;
+    color: var(--user-ink-muted);
+}
+
+.agent-scope-box {
+    margin: -1px 0 14px;
+    border: 1px solid var(--user-border);
+    border-radius: 10px;
+    padding: 10px 11px;
+}
+
+.agent-scope-box-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.agent-scope-box-head > span {
+    font-size: 11px;
+    font-weight: 550;
+    color: var(--user-ink-muted);
+}
+
+.agent-scope-box-head > small {
+    font-size: 9px;
+    color: var(--user-ink-soft);
+}
+
+.agent-scope-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 7px;
+}
+
+.agent-scope-chips > span {
+    border-radius: 5px;
+    background: var(--user-surface-muted);
+    padding: 2px 6px;
+    font-size: 9px;
+    color: var(--user-ink-muted);
+}
+
+.agent-permission-list {
+    display: grid;
+    width: 100%;
+    gap: 6px;
+}
+
+.agent-permission-option.ant-radio-wrapper {
+    display: flex;
+    width: 100%;
+    align-items: flex-start;
+    margin: 0;
+    border: 1px solid var(--user-border);
+    border-radius: 10px;
+    background: var(--user-surface);
+    padding: 9px 10px;
+    transition:
+        border-color var(--user-motion),
+        background var(--user-motion);
+}
+
+.agent-permission-option.ant-radio-wrapper:hover {
+    border-color: var(--user-border-strong);
+}
+
+.agent-permission-option.ant-radio-wrapper-checked {
+    border-color: color-mix(in srgb, var(--user-accent) 38%, var(--user-border));
+    background: color-mix(in srgb, var(--user-accent) 4%, var(--user-surface));
+}
+
+.agent-permission-option .ant-radio {
+    margin-top: 1px;
+}
+
+.agent-permission-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.agent-permission-copy b {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--user-ink);
+}
+
+.agent-permission-copy small {
+    font-size: 10px;
+    line-height: 1.45;
+    color: var(--user-ink-soft);
+}
+
+.agent-budget-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.agent-budget-grid .ant-form-item {
+    margin-bottom: 12px;
+}
+
+.agent-budget-grid .ant-input-number-suffix {
+    font-size: 10px;
+    color: var(--user-ink-soft);
+}
+
+.agent-auth-grid {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+}
+
+.agent-auth-grid .ant-form-item {
+    margin-bottom: 0;
+}
+
+.agent-auth-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--user-surface-muted) 72%, transparent);
+    padding: 8px 9px;
+    font-size: 9px;
+    line-height: 1.55;
+    color: var(--user-ink-soft);
+}
+
+.agent-auth-note > svg {
+    width: 13px;
+    height: 13px;
+    flex: none;
+    margin-top: 1px;
+    color: var(--user-ink-muted);
+}
+
+.agent-create-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-top: 1px solid var(--user-border);
+    background: color-mix(in srgb, var(--user-surface-muted) 38%, var(--user-surface));
+    padding: 13px 28px;
+}
+
+.agent-create-footer > span {
+    font-size: 10px;
+    color: var(--user-ink-soft);
+}
+
+.agent-create-footer > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.agent-create-success {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.agent-success-title {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    border: 1px solid color-mix(in srgb, #22a06b 22%, var(--user-border));
+    border-radius: 12px;
+    background: color-mix(in srgb, #22a06b 5%, var(--user-surface));
+    padding: 11px 12px;
+}
+
+.agent-success-title > span {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: color-mix(in srgb, #22a06b 13%, transparent);
+    color: #22a06b;
+}
+
+.agent-success-title > span > svg {
+    width: 16px;
+    height: 16px;
+}
+
+.agent-success-title > div {
+    min-width: 0;
+    flex: 1;
+}
+
+.agent-success-title h3 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--user-ink);
+}
+
+.agent-success-title p {
+    margin: 2px 0 0;
+    font-size: 10px;
+    color: var(--user-ink-soft);
+}
+
+.agent-success-title > em {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    border-radius: 999px;
+    background: var(--user-surface);
+    padding: 3px 7px;
+    font-size: 9px;
+    font-style: normal;
+    color: var(--user-ink-soft);
+}
+
+.agent-success-title > em > i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #22a06b;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #22a06b 12%, transparent);
+}
+
+.agent-secret-panel,
+.agent-config-panel {
+    border: 1px solid var(--user-border);
+    border-radius: 11px;
+    overflow: hidden;
+}
+
+.agent-secret-head,
+.agent-config-head {
+    display: flex;
+    min-height: 34px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid var(--user-border);
+    background: color-mix(in srgb, var(--user-surface-muted) 50%, var(--user-surface));
+    padding: 5px 9px 5px 11px;
+}
+
+.agent-secret-head > span,
+.agent-config-head > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--user-ink-muted);
+}
+
+.agent-secret-head > span > svg {
+    width: 13px;
+    height: 13px;
+}
+
+.agent-secret-head small {
+    font-size: 9px;
+    color: var(--user-ink-soft);
+}
+
+.agent-secret-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 8px 8px 12px;
+}
+
+.agent-secret-row code {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--user-ink);
+}
+
+.agent-config-panel .mcp-token-code {
+    max-height: 165px;
+    border: 0;
+    border-radius: 0;
+    background: var(--user-surface);
+    font-size: 10px;
+}
+
+.agent-success-note {
+    margin: 0;
+    font-size: 9px;
+    line-height: 1.6;
+    color: var(--user-ink-soft);
+}
+
+@media (max-width: 720px) {
+    .agent-access-head {
+        flex-direction: column;
+        padding: 18px 18px 15px;
+    }
+
+    .agent-access-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .agent-access-overview {
+        padding-inline: 18px;
+    }
+
+    .agent-budget-request {
+        margin-inline: 18px;
+    }
+
+    .agent-connections {
+        padding: 18px;
+    }
+
+    .agent-connection-facts {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .agent-fact-wide {
+        grid-column: 1 / -1;
+    }
+
+    .agent-service-toggle,
+    .agent-service-body {
+        padding-inline: 18px;
+    }
+
+    .agent-service-row {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .agent-service-row > div {
+        width: 100%;
+    }
+
+    .agent-service-facts {
+        grid-template-columns: 1fr;
+    }
+
+    .agent-create-head,
+    .agent-create-body {
+        padding-inline: 20px;
+    }
+
+    .agent-flow-progress {
+        padding-inline: 20px;
+    }
+
+    .agent-flow-step b {
+        display: none;
+    }
+
+    .agent-client-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .agent-auth-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .agent-create-footer {
+        align-items: flex-end;
+        padding-inline: 20px;
+    }
+
+    .agent-create-footer > span {
+        max-width: 150px;
+    }
+}
+
+@media (max-width: 480px) {
+    .agent-access-heading {
+        gap: 10px;
+    }
+
+    .agent-access-mark {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+    }
+
+    .agent-connection-facts {
+        grid-template-columns: 1fr;
+    }
+
+    .agent-fact-wide {
+        grid-column: auto;
+    }
+
+    .agent-budget-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .agent-success-title {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .agent-success-title > em {
+        margin-left: 43px;
+    }
 }
 
 /* ---------- 更多设置：一条分隔线 + 一个展开行，不是又一张卡片 ---------- */

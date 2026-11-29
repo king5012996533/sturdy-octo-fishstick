@@ -60,9 +60,10 @@ function buildNav(features: FeatureAvailability, brandName: string, adminConsole
                 // 平台形态的充值入口仍只有「积分中心」一处，只是换了位置；BYOK 站不展示它。
                 // 托管形态的模型与执行凭证都由平台持有，用户端没有任何可配置项：
                 // 保留入口只会把"选模型"包装成"配模型"，把用户引向一个空设置页。
-                ...(userChannelConfigVisible(features.customChannelsEnabled)
-                    ? [{ id: "settings:channels", title: "模型配置", icon: Settings2, to: "/settings?section=channels" }]
-                    : []),
+                ...(userChannelConfigVisible(features.customChannelsEnabled) ? [{ id: "settings:channels", title: "模型配置", icon: Settings2, to: "/settings?section=channels" }] : []),
+                // MCP 不是藏在账户页里的高级开关：它是外部 Agent 进入工作区的正式入口。
+                // 托管构建才注册对应的令牌接口，本地/桌面构建不展示一个必然 404 的页面。
+                ...(__BEEFTV_HOSTED_AUTH__ ? [{ id: "settings:mcp", title: "Agent 接入", icon: Bot, to: "/settings?section=mcp" }] : []),
                 // 平台配置与个人设置是两件事：管理后台只在托管形态、且当前账号是管理员时出现，
                 // 本地/桌面构建里 __BEEFTV_HOSTED_AUTH__ 被替换为 false，入口与后台代码一起被摇掉。
                 ...(adminConsole ? [{ id: "admin", title: "管理后台", icon: ShieldCheck, to: "/admin" }] : []),
@@ -276,7 +277,21 @@ function NavGroup({ group, activeId, onNavigate, onOpenSearch, collapsed }: { gr
     );
 }
 
-export function WorkspaceSidebarNav({ collapsed, onNavigate, onOpenSearch, onExpand, onCollapse, hideAccount = false }: { collapsed: boolean; onNavigate: () => void; onOpenSearch: () => void; onExpand: () => void; onCollapse: () => void; hideAccount?: boolean }) {
+export function WorkspaceSidebarNav({
+    collapsed,
+    onNavigate,
+    onOpenSearch,
+    onExpand,
+    onCollapse,
+    hideAccount = false,
+}: {
+    collapsed: boolean;
+    onNavigate: () => void;
+    onOpenSearch: () => void;
+    onExpand: () => void;
+    onCollapse: () => void;
+    hideAccount?: boolean;
+}) {
     const theme = useThemeStore((state) => state.theme);
     const setTheme = useThemeStore((state) => state.setTheme);
     const { pathname } = useLocation();
