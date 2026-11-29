@@ -67,31 +67,6 @@ func proxyCustomRelayRequestWithService(c *gin.Context, policy app.RuntimeReques
 		fail(c, http.StatusForbidden, err)
 		return
 	}
-	apiKey := ""
-	if header := strings.TrimSpace(c.GetHeader("Authorization")); header != "" {
-		parsed, keyErr := customRelayAPIKey(header)
-		if keyErr != nil && svc == nil {
-			fail(c, http.StatusUnauthorized, keyErr)
-			return
-		}
-		if keyErr == nil {
-			apiKey = parsed
-		}
-	}
-	if svc != nil {
-		resolved, resolveErr := svc.ResolveCustomRelayAPIKey(target.String(), apiKey)
-		if resolveErr != nil {
-			failService(c, resolveErr)
-			return
-		}
-		if resolved != "" {
-			apiKey = resolved
-		}
-	}
-	if apiKey == "" {
-		fail(c, http.StatusUnauthorized, errors.New("自定义渠道 API Key 无效"))
-		return
-	}
 	headers, err := app.DecodeRelayOutboundHeaders(c.GetHeader(app.CustomRelayHeadersHeader))
 	if err != nil {
 		failService(c, err)
@@ -115,6 +90,36 @@ func proxyCustomRelayRequestWithService(c *gin.Context, policy app.RuntimeReques
 	}
 	if c.Request.Method == http.MethodGet && len(body) != 0 {
 		fail(c, http.StatusBadRequest, errors.New("模型列表请求不允许携带请求体"))
+		return
+	}
+	apiKey := ""
+	if header := strings.TrimSpace(c.GetHeader("Authorization")); header != "" {
+		parsed, keyErr := customRelayAPIKey(header)
+		if keyErr != nil && svc == nil {
+			fail(c, http.StatusUnauthorized, keyErr)
+			return
+		}
+		if keyErr == nil {
+			apiKey = parsed
+		}
+	}
+	if svc != nil {
+		user, userErr := currentUser(c, svc)
+		if userErr != nil {
+			failService(c, userErr)
+			return
+		}
+		resolved, resolveErr := svc.ResolveCustomRelayCredential(user.ID, target.String(), apiKey, c.GetHeader("X-Canvas-Upstream-Base-URL"), body)
+		if resolveErr != nil {
+			failService(c, resolveErr)
+			return
+		}
+		if resolved != "" {
+			apiKey = resolved
+		}
+	}
+	if apiKey == "" {
+		fail(c, http.StatusUnauthorized, errors.New("未找到该渠道的 API Key，请在设置里重新填写并保存"))
 		return
 	}
 	upstreamReq, err := http.NewRequestWithContext(c.Request.Context(), c.Request.Method, target.String(), bytes.NewReader(body))

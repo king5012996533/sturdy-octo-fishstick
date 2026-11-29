@@ -150,7 +150,7 @@ func (s *Service) resolveCustomRelayKey(targetURL, incoming string) (string, err
 	}
 	apiKey, baseURL, _, _, err := s.lookupBeefAPICredential()
 	if err != nil {
-		return "", err
+		return incoming, nil
 	}
 	if apiKey == "" || !sameCredentialOrigin(targetURL, baseURL) {
 		return incoming, nil

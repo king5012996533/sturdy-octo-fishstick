@@ -122,3 +122,89 @@ func TestResolveChannelModelCatalogSecretUsesStoredKey(t *testing.T) {
 		t.Fatalf("拉取模型应使用服务端保存的 Key，实际 %#v", input.APIKey)
 	}
 }
+
+func TestResolveCustomRelayCredentialReplacesRedactedKey(t *testing.T) {
+	svc, _ := newUserModelConfigTestService(t)
+	enableCustomChannelsForTest(t, svc)
+	seedUserChannel(t, svc, "user-1", map[string]any{
+		"id": "mine", "baseUrl": "https://fal.run", "apiKey": "sk-real", "models": []any{"fal-ai/flux/dev"},
+	})
+	got, err := svc.ResolveCustomRelayCredential(
+		"user-1",
+		"https://fal.run/v1/images/generations",
+		workspace.RedactedSecret,
+		"https://fal.run",
+		[]byte(`{"model":"fal-ai/flux/dev"}`),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "sk-real" {
+		t.Fatalf("自定义渠道中转应换回真实 Key，实际 %#v", got)
+	}
+}
+
+func TestResolveCustomRelayCredentialHandlesEncodedModelAndMissingHeader(t *testing.T) {
+	svc, _ := newUserModelConfigTestService(t)
+	enableCustomChannelsForTest(t, svc)
+	seedUserChannel(t, svc, "user-1", map[string]any{
+		"id": "mine", "baseUrl": "https://fal.run/v1", "apiKey": "sk-real", "models": []any{"flux-dev"},
+	})
+	got, err := svc.ResolveCustomRelayCredential(
+		"user-1",
+		"https://fal.run/v1/images/generations",
+		"",
+		"https://fal.run/v1",
+		[]byte(`{"model":"mine::flux-dev"}`),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "sk-real" {
+		t.Fatalf("缺少 Authorization 时应按已保存渠道补全，实际 %#v", got)
+	}
+}
+
+func TestResolveCustomRelayCredentialKeepsClientKey(t *testing.T) {
+	svc, _ := newUserModelConfigTestService(t)
+	enableCustomChannelsForTest(t, svc)
+	seedUserChannel(t, svc, "user-1", map[string]any{
+		"id": "mine", "baseUrl": "https://fal.run", "apiKey": "sk-real", "models": []any{"flux-dev"},
+	})
+	got, err := svc.ResolveCustomRelayCredential(
+		"user-1", "https://fal.run/v1/images/generations", "sk-from-client", "https://fal.run", nil,
+	)
+	if err != nil || got != "sk-from-client" {
+		t.Fatalf("不应覆盖客户端真实 Key，实际 %#v err=%v", got, err)
+	}
+}
+
+// Base URL 提示来自浏览器，不能被用来把某个渠道的 Key 发到别的主机。
+func TestResolveCustomRelayCredentialRejectsCrossOriginBaseHint(t *testing.T) {
+	svc, _ := newUserModelConfigTestService(t)
+	enableCustomChannelsForTest(t, svc)
+	seedUserChannel(t, svc, "user-1", map[string]any{
+		"id": "mine", "baseUrl": "https://fal.run", "apiKey": "sk-real", "models": []any{"flux-dev"},
+	})
+	got, err := svc.ResolveCustomRelayCredential(
+		"user-1",
+		"https://evil.example/v1/images/generations",
+		workspace.RedactedSecret,
+		"https://fal.run",
+		[]byte(`{"model":"flux-dev"}`),
+	)
+	if err == nil || got != "" {
+		t.Fatalf("跨源提示不能解析出密钥，实际 %#v err=%v", got, err)
+	}
+}
+
+func TestResolveCustomRelayCredentialDoesNotFailUnrelatedOrigin(t *testing.T) {
+	svc, _ := newUserModelConfigTestService(t)
+	enableCustomChannelsForTest(t, svc)
+	got, err := svc.ResolveCustomRelayCredential(
+		"user-1", "https://www.ggwk1.online/v1/images/generations", "sk-own", "https://www.ggwk1.online/v1", nil,
+	)
+	if err != nil || got != "sk-own" {
+		t.Fatalf("无关渠道不应被托管凭据查找阻断，实际 %#v err=%v", got, err)
+	}
+}

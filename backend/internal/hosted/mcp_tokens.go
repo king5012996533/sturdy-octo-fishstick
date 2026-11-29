@@ -510,7 +510,10 @@ func mcpCanvasMethodAllowed(method, path string) bool {
 // mcpRequestToken is used by the workspace middleware before session lookup.
 func (e *Extension) mcpRequestToken(c *gin.Context) (*auth.AuthUser, *model.MCPToken, bool) {
 	raw := readBearerToken(c.Request)
-	if raw == "" {
+	// 只有本系统的 MCP 令牌才进入令牌认证。业务请求的 Authorization 也可能携带
+	// 用户自己的上游渠道 Key（例如 /api/ai/custom），把它当成本系统的连接令牌去查库，
+	// 只会把一次普通会话请求误判成失效令牌，还会盖掉后面本应生效的会话校验。
+	if raw == "" || !strings.HasPrefix(raw, mcpTokenPrefix) {
 		return nil, nil, false
 	}
 	user, token, err := e.authenticateMCPToken(raw)

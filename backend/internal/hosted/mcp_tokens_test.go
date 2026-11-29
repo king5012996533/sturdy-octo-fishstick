@@ -20,6 +20,15 @@ func performBearer(router *gin.Engine, method, path, token string) *httptest.Res
 	return recorder
 }
 
+func performBearerWithCookie(router *gin.Engine, method, path, token string, cookie *http.Cookie) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(method, path, nil)
+	request.Header.Set("Authorization", "Bearer "+token)
+	request.AddCookie(cookie)
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	return recorder
+}
+
 func TestMCPTokenLifecycle(t *testing.T) {
 	extension, router, authDB, canvasDB := newAdminRouter(t)
 	defer extension.Close()
@@ -121,5 +130,23 @@ func TestMCPTokenLifecycle(t *testing.T) {
 	}
 	if grant.Status != model.AgentGrantStatusRevoked || grant.Version != 2 {
 		t.Fatalf("吊销令牌未同步撤销授权：status=%q version=%d", grant.Status, grant.Version)
+	}
+}
+
+// TestProviderBearerFallsBackToSession 确认用户渠道 Key 不会被误认成 MCP 令牌。
+//
+// /api/ai/custom 的 Authorization 装的是用户自己的上游 Key；MCP 中间件若对任意
+// Bearer 都先做令牌认证，就会在会话校验之前返回 401。令牌前缀之外的 Bearer 必须
+// 直接留给会话层，而未登录时仍然不能借它进入业务接口。
+func TestProviderBearerFallsBackToSession(t *testing.T) {
+	extension, router, authDB, _ := newAdminRouter(t)
+	defer extension.Close()
+
+	cookie, _ := registerAccount(t, router, authDB, "provider-bearer@example.com")
+	if recorder := performBearerWithCookie(router, http.MethodGet, "/api/test-workspace", "sk-provider-secret", cookie); recorder.Code != http.StatusOK {
+		t.Fatalf("会话 + 渠道 Key 不应被 MCP 鉴权拦截，实际 %d：%s", recorder.Code, recorder.Body.String())
+	}
+	if recorder := performBearer(router, http.MethodGet, "/api/test-workspace", "sk-provider-secret"); recorder.Code != http.StatusUnauthorized {
+		t.Fatalf("没有会话时渠道 Key 不能换取工作区，实际 %d：%s", recorder.Code, recorder.Body.String())
 	}
 }
