@@ -7,6 +7,7 @@ import { useConfigStore, useEffectiveConfig } from "@/stores/use-config-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { LazyHostedAccountCenter } from "@/lib/hosted-module-loader";
 import { ChannelSettingsPane, channelValidationError, focusInvalidChannelField, isChannelReady } from "./channel-settings-pane";
+import { ModelConnectionGuide } from "../create/model-connection-guide";
 import { ModelDefaultGrid } from "./model-default-grid";
 
 type ConfigSectionKey = "channels" | "models" | "account";
@@ -38,6 +39,14 @@ export default function SettingsPage() {
     const effectiveConfig = useEffectiveConfig();
     const updateConfig = useConfigStore((state) => state.updateConfig);
     const shouldPromptContinue = searchParams.get("continue") === "1";
+    const [modelGuideOpen, setModelGuideOpen] = useState(false);
+    const channelsReady = useMemo(() => effectiveConfig.channels.some(isChannelReady), [effectiveConfig]);
+    // 从创作页点“连接模型”进来时，用户还没填过任何可用渠道：把说明放在真正
+    // 要填的表单上方，而不是留在创作首页当常驻提示条。
+    useEffect(() => {
+        if (!shouldPromptContinue || !customChannelsEnabled || channelsReady) return;
+        setModelGuideOpen(true);
+    }, [channelsReady, customChannelsEnabled, shouldPromptContinue]);
     const userChannels = config.channels.filter((channel) => channel.scope !== "system");
     // 托管 BYOK 形态下，账户页与渠道配置都在这一页：用户既要能填自己的 Key，
     // 也要能查到用量与协议留痕，不能因为开了渠道入口就把账户页挤掉。
@@ -136,6 +145,7 @@ export default function SettingsPage() {
 
     return (
         <main className="settings-page app-workspace-page app-user-workspace flex h-full min-h-0 flex-col text-foreground">
+            <ModelConnectionGuide open={modelGuideOpen} onClose={() => setModelGuideOpen(false)} />
             {shouldPromptContinue ? (
                 <div className="settings-topbar shrink-0">
                     <div className="ml-auto flex flex-wrap items-center justify-end gap-2">

@@ -1256,16 +1256,6 @@ export default function CreatePage() {
                                         </>
                                     ) : (
                                         <div className="creation-empty-composer">
-                                            {isLocalWorkspaceMode() && config.models.length === 0 ? (
-                                                <button
-                                                    type="button"
-                                                    className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-amber-300/10 px-4 py-2 text-sm font-medium text-amber-100 transition hover:bg-amber-300/15"
-                                                    onClick={() => navigateToSettings({ continueCreation: true })}
-                                                >
-                                                    <Sparkles className="size-4" aria-hidden="true" />
-                                                    <span>先连接一个模型：填好 Base URL 与 API Key 后即可生成</span>
-                                                </button>
-                                            ) : null}
                                             {inspirationNotice ? (
                                                 <p className="creation-recipe-note" role="status">
                                                     <Sparkles aria-hidden="true" />
