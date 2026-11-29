@@ -35,4 +35,17 @@ describe("canPersistModelConfig", () => {
         expect(canPersistModelConfig(null)).toBe(false);
         expect(canPersistModelConfig(undefined)).toBe(false);
     });
+
+    test("托管 BYOK 形态：登录用户写自己那份配置", () => {
+        setHostedBuild(true);
+        expect(canPersistModelConfig("user", true)).toBe(true);
+        expect(canPersistModelConfig("admin", true)).toBe(true);
+        // 未登录仍然不能写：BYOK 的配置按账号隔离，匿名请求没有归属。
+        expect(canPersistModelConfig(null, true)).toBe(false);
+    });
+
+    test("本地形态不受 BYOK 开关影响", () => {
+        setHostedBuild(false);
+        expect(canPersistModelConfig("user", false)).toBe(true);
+    });
 });

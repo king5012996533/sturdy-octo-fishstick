@@ -24,6 +24,10 @@ const (
 	modelConfigAccessFull
 	// modelConfigAccessCatalog 托管普通账号：只读脱敏后的可用模型目录。
 	modelConfigAccessCatalog
+	// modelConfigAccessUser 托管且开放自建渠道：普通账号读写自己的那份配置。
+	//
+	// 与本地配置的区别只在哪一份：这里按账号隔离，平台配置仍只有管理员能碰。
+	modelConfigAccessUser
 )
 
 func modelConfigAccessFor(c *gin.Context, svc *app.Service) (modelConfigAccess, error) {
@@ -39,6 +43,15 @@ func modelConfigAccessFor(c *gin.Context, svc *app.Service) (modelConfigAccess, 
 		// 可用目录，只有写入才是硬拒绝。
 		var appErr *app.AppError
 		if errors.As(err, &appErr) && appErr.Status == http.StatusForbidden {
+			// 自建渠道关着时普通账号只读平台目录；开着时各自有独立的一份配置，
+			// 写自己的不会影响别的账号，因此不必再一律拒绝。
+			enabled, featureErr := svc.FeatureEnabled(app.FeatureCustomChannels)
+			if featureErr != nil {
+				return modelConfigAccessCatalog, featureErr
+			}
+			if enabled {
+				return modelConfigAccessUser, nil
+			}
 			return modelConfigAccessCatalog, nil
 		}
 		return modelConfigAccessLocal, err

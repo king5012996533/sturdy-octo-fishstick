@@ -70,6 +70,24 @@ func RegisterWorkspaceRoutes(r *gin.RouterGroup, svc *app.Service) {
 			fail(c, http.StatusUnauthorized, err)
 			return
 		}
+		if access == modelConfigAccessUser {
+			user, err := currentUser(c, svc)
+			if err != nil {
+				failService(c, err)
+				return
+			}
+			view, err := svc.LoadUserModelConfig(user.ID)
+			if err != nil {
+				failService(c, err)
+				return
+			}
+			if view == nil {
+				ok(c, gin.H{"config": nil, "revision": 0, "source": "user"})
+				return
+			}
+			ok(c, gin.H{"config": redactUserModelConfig(view.Config), "revision": view.Revision, "source": "user", "health": "ready"})
+			return
+		}
 		providerConfig := requestProviderConfig(c, svc)
 		if versioned, supportsVersioning := providerConfig.(VersionedProviderConfig); supportsVersioning {
 			effective, health, err := versioned.LoadEffectiveModelConfig()
@@ -135,6 +153,29 @@ func RegisterWorkspaceRoutes(r *gin.RouterGroup, svc *app.Service) {
 			fail(c, http.StatusBadRequest, errors.New("本地模型配置格式错误"))
 			return
 		}
+		if access == modelConfigAccessUser {
+			user, err := currentUser(c, svc)
+			if err != nil {
+				failService(c, err)
+				return
+			}
+			var config map[string]any
+			if err := json.Unmarshal(envelope.Config, &config); err != nil || config == nil {
+				fail(c, http.StatusBadRequest, errors.New("用户模型配置格式错误"))
+				return
+			}
+			revision, err := svc.SaveUserModelConfig(user.ID, config, envelope.ExpectedRevision)
+			if errors.Is(err, app.ErrModelConfigRevisionConflict) {
+				fail(c, http.StatusConflict, err)
+				return
+			}
+			if err != nil {
+				failService(c, err)
+				return
+			}
+			ok(c, gin.H{"saved": true, "revision": revision})
+			return
+		}
 		envelope.Config = preserveManagedModelConfig(c, svc, envelope.Config)
 		providerConfig := requestProviderConfig(c, svc)
 		if versioned, supportsVersioning := providerConfig.(VersionedProviderConfig); supportsVersioning && envelope.ExpectedRevision != nil {
@@ -156,6 +197,24 @@ func RegisterWorkspaceRoutes(r *gin.RouterGroup, svc *app.Service) {
 		}
 		ok(c, gin.H{"saved": true})
 	})
+}
+
+// redactUserModelConfig 按账号私有配置的红acted 视图返回。
+//
+// 与平台配置不同，这里的渠道是用户自己的：Key 只回占位符，保存时由
+// workspace.PreserveSecretsForStore 换回真实值，避免前端读到别人的凭证或把自己的
+// 凭证冲掉。
+func redactUserModelConfig(config map[string]any) map[string]any {
+	encoded, err := json.Marshal(config)
+	if err != nil {
+		return config
+	}
+	var copy map[string]any
+	if err := json.Unmarshal(encoded, &copy); err != nil {
+		return config
+	}
+	workspace.RedactSecretsForStore(copy)
+	return copy
 }
 
 func redactModelConfig(c *gin.Context, svc *app.Service, config map[string]any) map[string]any {

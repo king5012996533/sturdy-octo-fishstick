@@ -1,13 +1,19 @@
 import { isHostedBuild } from "@/lib/hosted-build";
 
 /**
- * 平台级模型配置在托管形态下只有管理员能写。
+ * 当前账号能否写入模型配置。
  *
- * 这份配置整个进程共用一份，普通账号写入会被后端 403。前端如果照旧提交，用户只会
- * 看到反复的"保存失败"，所以读写两侧的判断收在这一个函数里，避免以后只改一边。
- * 读取不受影响：普通账号拿到的是后端裁剪过的可用模型目录，前端仍要用它填模型下拉。
+ * 托管形态有两种装配：
+ * - 平台渠道：配置整个进程共用一份，只有管理员能写，普通账号拿的是裁剪目录；
+ * - BYOK：开放自建渠道后，每个账号写的是自己那份配置，不会影响别人。
+ *
+ * 读取不受影响：两种形态下前端都从同一个接口拿"能选什么"。
  */
-export function canPersistModelConfig(role: "admin" | "user" | null | undefined) {
+export function canPersistModelConfig(
+    role: "admin" | "user" | null | undefined,
+    customChannelsEnabled = false,
+) {
     if (!isHostedBuild()) return true;
+    if (customChannelsEnabled) return Boolean(role);
     return role === "admin";
 }

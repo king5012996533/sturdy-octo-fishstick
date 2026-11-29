@@ -1,5 +1,5 @@
 import { App, Button } from "antd";
-import { ArrowLeft, RadioTower } from "lucide-react";
+import { ArrowLeft, RadioTower, UserRound } from "lucide-react";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -9,7 +9,7 @@ import { LazyHostedAccountCenter } from "@/lib/hosted-module-loader";
 import { ChannelSettingsPane, channelValidationError, focusInvalidChannelField, isChannelReady } from "./channel-settings-pane";
 import { ModelDefaultGrid } from "./model-default-grid";
 
-type ConfigSectionKey = "channels" | "models";
+type ConfigSectionKey = "channels" | "models" | "account";
 
 const HostedAccountCenter = LazyHostedAccountCenter;
 
@@ -17,8 +17,14 @@ const configSections: Array<{ key: ConfigSectionKey; label: string; description:
     { key: "channels", label: "个人渠道", description: "模型服务与个人工作流", icon: <RadioTower className="size-4" /> },
 ];
 
+// 托管 BYOK 形态下，账户页与渠道配置都在这一页：用户既要能填自己的 Key，
+// 也要能查到用量与协议留痕，不能因为开了渠道入口就把账户页挤掉。
+const accountSection = { key: "account" as const, label: "账户与积分", description: "资料、用量与协议留痕", icon: <UserRound className="size-4" /> };
+
+const configSectionKeys: ConfigSectionKey[] = ["channels", "models", "account"];
+
 export function isConfigSection(value: string | null): value is ConfigSectionKey {
-    return configSections.some((section) => section.key === value);
+    return configSectionKeys.some((key) => key === value);
 }
 
 export default function SettingsPage() {
@@ -37,7 +43,10 @@ export default function SettingsPage() {
     const updateConfig = useConfigStore((state) => state.updateConfig);
     const shouldPromptContinue = searchParams.get("continue") === "1";
     const userChannels = config.channels.filter((channel) => channel.scope !== "system");
-    const visibleConfigSections = useMemo(() => customChannelsEnabled ? configSections : configSections.filter((section) => section.key !== "channels"), [customChannelsEnabled]);
+    const visibleConfigSections = useMemo(() => {
+        const sections = customChannelsEnabled ? configSections : configSections.filter((section) => section.key !== "channels");
+        return HostedAccountCenter ? [...sections, accountSection] : sections;
+    }, [customChannelsEnabled]);
 
     const isVisibleConfigSection = (value: string | null): value is ConfigSectionKey => isConfigSection(value) && visibleConfigSections.some((section) => section.key === value);
 
@@ -80,7 +89,7 @@ export default function SettingsPage() {
 
     // 托管形态没有任何用户可配置项：模型与执行凭证都在平台侧，这里换成账户页，
     // 让"去配置模型"这个入口落到一个能回答"我用了多少"的地方，而不是一个空表单。
-    if (HostedAccountCenter) {
+    if (HostedAccountCenter && !customChannelsEnabled) {
         return (
             <Suspense fallback={null}>
                 <HostedAccountCenter />
@@ -102,6 +111,11 @@ export default function SettingsPage() {
                 </div>
             </SettingsPane>
         ),
+        account: HostedAccountCenter ? (
+            <Suspense fallback={null}>
+                <HostedAccountCenter />
+            </Suspense>
+        ) : null,
         models: (
             <SettingsPane>
                 <div className="settings-pane-header">

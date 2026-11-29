@@ -65,12 +65,12 @@ export function HostedAuthAccountPanel({ onLogout, pending, onNavigate }: { onLo
 
             <div className="mx-1 mb-1 h-px bg-foreground/10" role="presentation" />
 
-            {/* 用户中心（/settings）在托管形态下没有侧栏入口：模型配置被摇掉之后，
+            {/* 用户中心（/settings?section=account）在托管形态下没有侧栏入口：模型配置被摇掉之后，
                 这一页就从工作区导航里消失了。放进账户菜单而不是侧栏，是因为它答的是
                 "我是谁、我的账号什么状态"，与工作区里的创作入口不同类。
                 点击后由调用方关掉浮层，否则路由换了浮层还悬在新页面上面。 */}
             <Link
-                to="/settings"
+                to="/settings?section=account"
                 onClick={onNavigate}
                 data-testid="hosted-auth-account-center"
                 className="flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-[13px] text-foreground/80 transition-colors hover:bg-foreground/5 focus-visible:outline focus-visible:outline-2"

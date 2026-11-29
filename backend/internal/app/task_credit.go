@@ -158,6 +158,12 @@ func (s *Service) chargeTaskCreditsWithCredit(task *model.Task, normalizedInput 
 	if s == nil || s.taskCreditLedger == nil || task == nil {
 		return nil
 	}
+	// 用户自带渠道与密钥的任务：上游成本由用户自己的密钥支付，平台不扣积分。
+	// 判定与路由共用 taskInputUsesCustomChannel，因此显式系统渠道（含经 Relay 的
+	// 平台地址）不会被误判成自带渠道而绕过计费。
+	if taskInputUsesCustomChannel(normalizedInput) {
+		return nil
+	}
 	request := s.taskChargeRequest(task, normalizedInput)
 	// 水位先于预扣：文本的预扣只有一个起步价，挡不住"余额 1 积分也能发起一轮长会话"。
 	// 放在这里而不是各个入口，是因为所有计费都走这一条路，漏一处就是一个可以绕开的洞。
@@ -268,6 +274,11 @@ func (s *Service) quoteTaskCredits(task *model.Task, normalizedInput map[string]
 		// 只有托管形态会注入计费端口；走到这里说明装配漏了，不能回一个 0 让前端
 		// 显示"本次免费"。
 		return nil, &AppError{Status: 503, Code: 503, Message: "当前实例未启用计费，无法试算消耗"}
+	}
+	// 自带渠道不取价：这类模型不在平台价目表里，按"未定价"返回 409 会让用户
+	// 以为自己的渠道不可用。费用恒为 0，数量仍按一次任务计。
+	if taskInputUsesCustomChannel(normalizedInput) {
+		return &TaskChargeOutcome{Priced: true, Quantity: 1}, nil
 	}
 	outcome, err := s.taskCreditLedger.QuoteTask(s.taskChargeRequest(task, normalizedInput))
 	if err != nil {

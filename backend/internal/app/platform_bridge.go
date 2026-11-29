@@ -160,6 +160,11 @@ func (s *Service) FeatureEnabled(feature string) (bool, error) {
 			return true, nil
 		}
 	}
+	if s == nil || s.repo == nil {
+		// 没有平台设置存储的装配（单测、精简入口）按托管默认值回答：
+		// 自建渠道默认关闭，不能因为读不到配置就当成"已开放"。
+		return HostedFeatureDefaults().Enabled(feature)
+	}
 	return s.platformDomain().FeatureEnabled(feature)
 }
 

@@ -44,6 +44,7 @@ func MigrateHostedSharedSchema(db *gorm.DB) error {
 		&model.AgentCreditReservation{},
 		&model.AgentCreditBucket{},
 		&model.AgentBudgetRequest{},
+		&model.UserModelConfig{},
 	); err != nil {
 		return fmt.Errorf("迁移托管共享结构: %w", err)
 	}
@@ -83,6 +84,7 @@ func RequireHostedSharedSchema(db *gorm.DB) error {
 		{&model.AgentCreditReservation{}, "agent_credit_reservations"},
 		{&model.AgentCreditBucket{}, "agent_credit_buckets"},
 		{&model.AgentBudgetRequest{}, "agent_budget_requests"},
+		{&model.UserModelConfig{}, "user_model_configs"},
 	} {
 		if !db.Migrator().HasTable(entry.table) {
 			return fmt.Errorf("托管共享结构缺失 %s，请启用自动迁移或先建表", entry.name)

@@ -277,7 +277,7 @@ describe("hosted auth logout", () => {
         // 托管形态的导航里没有 /settings（模型配置入口被摇掉后那一页就没有入口了），
         // 用户中心必须从账户菜单进得去，否则整页只能靠手输地址打开。
         expect(panel).toContain('data-testid="hosted-auth-account-center"');
-        expect(panel).toContain('href="/settings"');
+        expect(panel).toContain('href="/settings?section=account"');
     });
 
     test("身份副标题按邮箱、绑定标识、用户名依次回落", () => {

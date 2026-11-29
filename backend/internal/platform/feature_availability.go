@@ -116,29 +116,34 @@ func (s *Service) EnsureFeatureAvailability(value FeatureAvailability) (bool, er
 	return true, nil
 }
 
+// Enabled 按名称取一个开关，供"没有平台存储、只能用默认值"的装配复用。
+func (v FeatureAvailability) Enabled(feature string) (bool, error) {
+	switch feature {
+	case FeatureShortDrama:
+		return v.ShortDramaEnabled, nil
+	case FeatureTaskCenter:
+		return v.TaskCenterEnabled, nil
+	case FeatureCustomChannels:
+		return v.CustomChannelsEnabled, nil
+	case FeatureFrontendModels:
+		return v.FrontendModelsEnabled, nil
+	case FeaturePluginCenter:
+		return v.PluginCenterEnabled, nil
+	case FeatureSystemPlugins:
+		return v.SystemPluginsVisibleToUsers, nil
+	case FeatureTimelineTranscription:
+		return v.TimelineTranscriptionEnabled, nil
+	default:
+		return false, errors.New("未知功能开放配置")
+	}
+}
+
 func (s *Service) FeatureEnabled(feature string) (bool, error) {
 	_, value, err := s.readFeatureAvailability()
 	if err != nil {
 		return false, err
 	}
-	switch feature {
-	case FeatureShortDrama:
-		return value.ShortDramaEnabled, nil
-	case FeatureTaskCenter:
-		return value.TaskCenterEnabled, nil
-	case FeatureCustomChannels:
-		return value.CustomChannelsEnabled, nil
-	case FeatureFrontendModels:
-		return value.FrontendModelsEnabled, nil
-	case FeaturePluginCenter:
-		return value.PluginCenterEnabled, nil
-	case FeatureSystemPlugins:
-		return value.SystemPluginsVisibleToUsers, nil
-	case FeatureTimelineTranscription:
-		return value.TimelineTranscriptionEnabled, nil
-	default:
-		return false, errors.New("未知功能开放配置")
-	}
+	return value.Enabled(feature)
 }
 
 func (s *Service) RequireFeature(feature string) error {

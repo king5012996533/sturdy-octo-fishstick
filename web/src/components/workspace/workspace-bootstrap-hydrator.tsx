@@ -105,9 +105,10 @@ async function hydrateLocalModelConfig() {
     if (shouldPersistHydratedModelConfig(result.health)) await commitModelConfig(normalizedConfig);
 }
 
-/** 托管形态下普通账号只能读平台模型目录，提交会拿到 403，所以写入先在这里短路。 */
+/** 平台渠道模式下普通账号只能读目录，提交会拿到 403；BYOK 模式写的是自己那份。 */
 function canWriteModelConfig() {
-    return canPersistModelConfig(useUserStore.getState().user?.role);
+    const state = useUserStore.getState();
+    return canPersistModelConfig(state.user?.role, state.features.customChannelsEnabled);
 }
 
 export function shouldPersistHydratedModelConfig(health: string) {

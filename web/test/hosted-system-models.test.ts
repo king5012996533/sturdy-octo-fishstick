@@ -148,8 +148,8 @@ describe("托管形态下模型配置入口一律不出现", () => {
     });
 
     test("顶栏与命令面板同样按开关过滤", () => {
-        // 入口必须走 userChannelConfigVisible：托管产物里它恒为 false，
-        // 只看功能开关会让 SaaS 前台在开关被打开后重新长出"模型配置"。
+        // 入口必须走 userChannelConfigVisible：平台渠道形态下开关默认关闭，
+        // 只有运营显式打开的 BYOK 实例才应长出"模型配置"。
         expect(read("../src/components/layout/workspace-top-bar.tsx")).toContain("userChannelConfigVisible(customChannelsEnabled)");
         expect(read("../src/components/layout/workspace-command-palette.tsx")).toContain("userChannelConfigVisible(");
     });
@@ -162,18 +162,18 @@ describe("托管形态下模型配置入口一律不出现", () => {
         expect(prompt).toContain("const hasUsableModel = selectableModelsByCapability(config, mode).length > 0;");
         expect(prompt).toContain("disabled={isRunning || isSubmitDisabled}");
         // 没有可选模型时选择器自己也不该能点开，否则又变成点了没反应。
-        expect(read("../src/components/model-picker.tsx")).toContain("disabled={!options.length}");
+        expect(read("../src/components/model-picker.tsx")).toContain("disabled={!options.length && !onMissingConfig}");
     });
 
     test("托管形态的设置页换成账户页，不再渲染渠道表单", () => {
         const page = read("../src/pages/settings/index.tsx");
-        // 构建开关与功能开关都要算进来，托管实例上功能开关只剩接口与计费语义。
-        expect(page).toContain("__BEEFTV_HOSTED_AUTH__ || !customChannelsEnabled");
+        // 平台渠道形态整页是账户页；BYOK 形态才放行渠道表单，并保留账户标签页。
+        expect(page).toContain("if (HostedAccountCenter && !customChannelsEnabled)");
         // 托管分支必须落在账户页而不是渠道表单：用户在这里能看到自己的账号、用量与
         // 协议留痕，"去配置模型"的引导才不会跳进一个空配置页。
-        expect(page).toContain("<AccountCenter />");
+        expect(page).toContain("<HostedAccountCenter />");
         // 账户分支必须出现在渠道面板之前，否则说明页会被渲染成配置表单。
-        expect(page.indexOf("<AccountCenter />")).toBeLessThan(page.indexOf("const panes: Record<ConfigSectionKey, ReactNode>"));
+        expect(page.indexOf("<HostedAccountCenter />")).toBeLessThan(page.indexOf("const panes: Record<ConfigSectionKey, ReactNode>"));
         // 用户中心自己就是账户页：用量与协议留痕收在「更多设置」里，但必须还在这一页上。
         const center = read("../src/pages/settings/account-center.tsx");
         expect(center).toContain("<AccountUsageCard />");

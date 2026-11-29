@@ -299,3 +299,18 @@ func isSecretKey(key string) bool {
 	key = strings.ToLower(strings.ReplaceAll(strings.TrimSpace(key), "_", ""))
 	return key == "apikey" || key == "token" || key == "secret" || strings.HasSuffix(key, "token") || strings.HasSuffix(key, "secret")
 }
+
+// PreserveSecretsForStore 把客户端回传的脱敏占位符换回已保存的真实值。
+//
+// 读写分离之后，前端拿到的是 __BEEFTV_REDACTED__ 而不是 Key；保存时若原样写回，
+// 就会把用户已经填好的凭证覆盖成占位符。导出这一层是给"按账号存一份配置"的实现
+// 复用同一套合并规则，避免两处各写一份"哪个字段算密钥"的判断。
+func PreserveSecretsForStore(incoming, existing any) {
+	preserveSecrets(incoming, existing)
+}
+
+// RedactSecretsForStore 把配置里的密钥字段替换成占位符。
+//
+// 只能返回副本：调用方手里的配置还要用来合并与落库，就地抹掉会把已保存的
+// Key 一起清空。
+func RedactSecretsForStore(value any) { redactSecrets(value) }

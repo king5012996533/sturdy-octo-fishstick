@@ -39,20 +39,23 @@ describe("admin console boundary", () => {
         expect(sidebar).not.toContain('import("@/features/admin-console")');
     });
 
-    test("用户端不提供渠道配置面：入口与设置页都经过构建期开关", () => {
+    test("渠道配置面只能由运行时开关打开：托管默认关闭，BYOK 实例显式开启", () => {
         for (const file of ["src/components/layout/workspace-sidebar-nav.tsx", "src/components/layout/workspace-top-bar.tsx", "src/components/layout/workspace-command-palette.tsx"]) {
             const source = readFileSync(resolve(root, file), "utf8");
-            // 入口必须走 userChannelConfigVisible：托管实例上功能开关只剩接口与计费语义，
-            // 直接按它渲染会让 SaaS 前台重新长出"模型配置"。
+            // 入口必须走 userChannelConfigVisible：托管实例默认关闭自建渠道，
+            // 直接按"非本地就显示"会让平台渠道形态的前台重新长出"模型配置"。
             expect(source).toContain("userChannelConfigVisible(");
         }
         const gate = readFileSync(resolve(root, "src/lib/user-channel-ui.ts"), "utf8");
-        expect(gate).toContain("__BEEFTV_HOSTED_AUTH__");
+        // 不再按构建期写死 false：BYOK 实例要能打开，而默认值由托管功能开关兜住。
+        expect(gate).not.toContain("__BEEFTV_HOSTED_AUTH__");
+        expect(gate).toContain("return customChannelsEnabled;");
         const settings = readFileSync(resolve(root, "src/pages/settings/index.tsx"), "utf8");
-        // 设置页同样不能只看功能开关：托管产物只有"模型由平台提供"的说明页。
+        // 平台渠道形态仍然整页是账户页；BYOK 形态才把渠道表单放出来，并保留账户标签页。
         expect(settings).toContain("LazyHostedAccountCenter");
         expect(settings).not.toContain("./hosted-account-center");
-        expect(settings).toContain("if (HostedAccountCenter)");
+        expect(settings).toContain("if (HostedAccountCenter && !customChannelsEnabled)");
+        expect(settings).toContain("accountSection");
     });
 
     test("模型编辑弹窗打开时回填表单，避免必填项为空导致无法保存", () => {

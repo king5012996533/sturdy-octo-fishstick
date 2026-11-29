@@ -19,9 +19,11 @@ export function WorkspaceTopBar({ sidebarOpen, onToggleSidebar }: { sidebarOpen:
     const customChannelsEnabled = useUserStore((state) => state.features.customChannelsEnabled);
     const { pathname } = useLocation();
     const slug = pathname.split("/").filter(Boolean)[0];
-    // 托管形态下 /settings 就是用户中心（模型配置面被摇掉，这一页只剩账号自助），
-    // 面包屑沿用"设置"会和账户菜单里的入口对不上号。
-    const pageTitle = slug === "settings" && __BEEFTV_HOSTED_AUTH__ ? "用户中心" : slug ? PAGE_TITLES[slug] || brandName : PAGE_TITLES.home;
+    // 托管平台渠道模式下 /settings 就是用户中心；BYOK 模式里这一页首先是模型配置，
+    // 账户信息退到同一页的「账户与积分」，面包屑必须跟着实际入口走。
+    const pageTitle = slug === "settings" && __BEEFTV_HOSTED_AUTH__
+        ? (customChannelsEnabled ? "模型配置" : "用户中心")
+        : slug ? PAGE_TITLES[slug] || brandName : PAGE_TITLES.home;
     const isHome = pathname === "/";
 
     return (
