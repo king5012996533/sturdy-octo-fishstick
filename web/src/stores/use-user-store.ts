@@ -29,7 +29,6 @@ export type FeatureAvailability = {
     frontendModelsEnabled: boolean;
     pluginCenterEnabled: boolean;
     systemPluginsVisibleToUsers: boolean;
-    hostedUpgradeUrl?: string;
     configured?: boolean;
     updatedBy?: string;
     updatedAt?: string;

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ArrowUpRight, Boxes, ChevronsUpDown, CircleDollarSign, CircleUserRound, LifeBuoy, LogOut, UserRound } from "lucide-react";
+import { Boxes, ChevronsUpDown, CircleDollarSign, CircleUserRound, LifeBuoy, LogOut, Mail, UserRound } from "lucide-react";
 import { Popover } from "antd";
 import { Link } from "react-router";
 
@@ -9,6 +9,7 @@ import { useUserStore } from "@/stores/use-user-store";
 import { logoutHostedAuth } from "./api";
 
 const LOGIN_ENTRY_PATH = "/";
+export const COMMERCIAL_CONTACT_EMAIL = "qinlinqing22@gmail.com";
 
 /**
  * 退出登录：先让服务端吊销会话，再清本地状态，最后整页回到入口。
@@ -42,34 +43,15 @@ export function hostedAuthIdentityLabel(user: { username?: string; email?: strin
 }
 
 /**
- * 托管版导流地址。
- *
- * 地址由服务端按部署环境下发，前端只接受 http(s)：这个入口会被拼进 <a href>，
- * 一个被配错的 javascript: 值等于在账户菜单里放了一条可执行链接。
- */
-export function hostedUpgradeLink(raw?: string): string | null {
-    const value = String(raw ?? "").trim();
-    if (!value) return null;
-    try {
-        const parsed = new URL(value);
-        return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.toString() : null;
-    } catch {
-        return null;
-    }
-}
-
-/**
  * 账户面板。
  *
  * 从 Popover 里抽出来是为了让它能在不打开浮层的情况下被断言 —— 浮层内容在收起时
  * 根本不渲染，否则「退出登录到底还在不在」这件事就只能靠手工点开确认。
  */
-export function HostedAuthAccountPanel({ onLogout, pending, onNavigate, byok: byokProp, upgradeUrl: upgradeUrlProp }: { onLogout: () => void; pending: boolean; onNavigate?: () => void; byok?: boolean; upgradeUrl?: string }) {
+export function HostedAuthAccountPanel({ onLogout, pending, onNavigate, byok: byokProp }: { onLogout: () => void; pending: boolean; onNavigate?: () => void; byok?: boolean }) {
     const user = useUserStore((state) => state.user);
     const byokFromStore = useUserStore((state) => state.features.customChannelsEnabled);
-    const upgradeUrlFromStore = useUserStore((state) => state.features.hostedUpgradeUrl);
     const byok = byokProp ?? byokFromStore;
-    const upgradeUrl = byok ? hostedUpgradeLink(upgradeUrlProp ?? upgradeUrlFromStore) : null;
     const label = user ? user.displayName || user.username : "账户";
     const identity = hostedAuthIdentityLabel(user);
 
@@ -143,19 +125,21 @@ export function HostedAuthAccountPanel({ onLogout, pending, onNavigate, byok: by
                 <span>帮助与反馈</span>
             </Link>
 
-            {/* BYOK 站不卖积分，也不把商业入口伪装成充值：这里只回答"想要免运维/团队协作怎么办"。
-                地址由部署环境注入，没配就不出现，避免开源副本里硬编码某个商业域名。 */}
-            {upgradeUrl ? (
+            {/* BYOK 站不卖积分，也不把商业入口伪装成充值：留一个直接可写的合作邮箱，
+                比跳去一个登录页更能回答"想要免运维/团队协作怎么办"。商业站本身就是托管版，
+                不再显示这条。 */}
+            {byok ? (
                 <a
-                    href={upgradeUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={onNavigate}
-                    data-testid="hosted-auth-account-upgrade"
-                    className="flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-[13px] text-foreground/60 transition-colors hover:bg-foreground/5 hover:text-foreground/80 focus-visible:outline focus-visible:outline-2"
+                    href={`mailto:${COMMERCIAL_CONTACT_EMAIL}`}
+                    data-testid="hosted-auth-account-commercial"
+                    aria-label={`如需商业化，请联系 ${COMMERCIAL_CONTACT_EMAIL}`}
+                    className="flex w-full items-start gap-2.5 rounded-[10px] px-2.5 py-2 text-foreground/50 transition-colors hover:bg-foreground/5 hover:text-foreground/70 focus-visible:outline focus-visible:outline-2"
                 >
-                    <ArrowUpRight className="size-4 shrink-0" />
-                    <span>了解 KinoTV 托管版</span>
+                    <Mail className="mt-0.5 size-4 shrink-0" />
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                        <span className="text-[12px]">如需商业化，请联系</span>
+                        <span className="truncate text-[11px] text-foreground/40">{COMMERCIAL_CONTACT_EMAIL}</span>
+                    </span>
                 </a>
             ) : null}
 

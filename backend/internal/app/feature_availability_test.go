@@ -40,33 +40,6 @@ func TestFeatureAvailabilityLegacySettingKeepsCustomChannelsEnabled(t *testing.T
 	}
 }
 
-func TestFeatureAvailabilityExposesHostedUpgradeURLFromEnv(t *testing.T) {
-	t.Setenv("CANVAS_HOSTED_UPGRADE_URL", "  https://hosted.example.com/upgrade  ")
-	svc, _ := newFeatureAvailabilityTestService(t)
-
-	setting, err := svc.FeatureAvailability()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if setting.HostedUpgradeURL != "https://hosted.example.com/upgrade" {
-		t.Fatalf("HostedUpgradeURL = %q", setting.HostedUpgradeURL)
-	}
-
-	// 这个地址来自部署环境，不能被"更新功能开关"写进数据库配置里。
-	actor := &model.User{ID: "admin-1", Role: model.UserRoleAdmin}
-	if _, err := svc.UpdateFeatureAvailability(actor, FeatureAvailability{ShortDramaEnabled: true, TaskCenterEnabled: true, CustomChannelsEnabled: true}); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("CANVAS_HOSTED_UPGRADE_URL", "")
-	updated, err := svc.FeatureAvailability()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if updated.HostedUpgradeURL != "" {
-		t.Fatalf("HostedUpgradeURL 不应落库，实际 = %q", updated.HostedUpgradeURL)
-	}
-}
-
 func TestUpdateFeatureAvailabilityPersistsAndAudits(t *testing.T) {
 	svc, db := newFeatureAvailabilityTestService(t)
 	actor := &model.User{ID: "admin-1", Role: model.UserRoleAdmin}

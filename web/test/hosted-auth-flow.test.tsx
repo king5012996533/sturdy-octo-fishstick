@@ -11,7 +11,7 @@ import { detectHostedAuth, type HostedAuthMethod } from "../src/features/hosted-
 import { resolveHostedAuthGatePhase } from "../src/features/hosted-auth/gate";
 import { isValidPasswordInput, isValidPasswordTargetInput, isValidPhoneInput, normalizePhoneInput, resolveDevCodeHint } from "../src/features/hosted-auth/credentials";
 import { HostedAuthLoginPage, oauthRedirectUri, shouldOfferRegistration } from "../src/features/hosted-auth/login-page";
-import { HostedAuthAccountPanel, HostedAuthSidebarFooter, hostedAuthIdentityLabel, hostedUpgradeLink, performHostedAuthLogout } from "../src/features/hosted-auth/sidebar-footer";
+import { COMMERCIAL_CONTACT_EMAIL, HostedAuthAccountPanel, HostedAuthSidebarFooter, hostedAuthIdentityLabel, performHostedAuthLogout } from "../src/features/hosted-auth/sidebar-footer";
 import { ApiError, apiClient } from "../src/services/api/request";
 
 const originalAdapter = apiClient.defaults.adapter;
@@ -308,40 +308,28 @@ describe("hosted auth logout", () => {
         expect(platformPanel).toContain('data-testid="hosted-auth-account-models"');
     });
 
-    test("托管版入口只跟随部署配置出现，且拒绝非 http(s) 地址", () => {
-        const withoutUrl = renderToStaticMarkup(
+    test("BYOK 站给出商业化联系邮箱，平台站不重复展示", () => {
+        const byokPanel = renderToStaticMarkup(
             <MemoryRouter>
                 <App>
                     <HostedAuthAccountPanel onLogout={() => {}} pending={false} byok />
                 </App>
             </MemoryRouter>,
         );
-        expect(withoutUrl).not.toContain('data-testid="hosted-auth-account-upgrade"');
+        expect(byokPanel).toContain('data-testid="hosted-auth-account-commercial"');
+        expect(byokPanel).toContain(`href="mailto:${COMMERCIAL_CONTACT_EMAIL}"`);
+        expect(byokPanel).toContain("如需商业化，请联系");
+        expect(byokPanel).toContain(COMMERCIAL_CONTACT_EMAIL);
 
-        const withUrl = renderToStaticMarkup(
+        // 平台站本身就是商业化产品，不再向自己的用户兜售自己。
+        const platformPanel = renderToStaticMarkup(
             <MemoryRouter>
                 <App>
-                    <HostedAuthAccountPanel onLogout={() => {}} pending={false} byok upgradeUrl="https://hosted.example.com/upgrade" />
+                    <HostedAuthAccountPanel onLogout={() => {}} pending={false} byok={false} />
                 </App>
             </MemoryRouter>,
         );
-        expect(withUrl).toContain('data-testid="hosted-auth-account-upgrade"');
-        expect(withUrl).toContain('href="https://hosted.example.com/upgrade"');
-        expect(withUrl).toContain("了解 KinoTV 托管版");
-
-        // 平台站自己就是托管版，不把入口再指回自己。
-        const platformWithUrl = renderToStaticMarkup(
-            <MemoryRouter>
-                <App>
-                    <HostedAuthAccountPanel onLogout={() => {}} pending={false} byok={false} upgradeUrl="https://hosted.example.com/upgrade" />
-                </App>
-            </MemoryRouter>,
-        );
-        expect(platformWithUrl).not.toContain('data-testid="hosted-auth-account-upgrade"');
-
-        expect(hostedUpgradeLink("javascript:alert(1)")).toBeNull();
-        expect(hostedUpgradeLink("not a url")).toBeNull();
-        expect(hostedUpgradeLink("https://hosted.example.com")).toBe("https://hosted.example.com/");
+        expect(platformPanel).not.toContain('data-testid="hosted-auth-account-commercial"');
     });
 
     test("身份副标题按邮箱、绑定标识、用户名依次回落", () => {
