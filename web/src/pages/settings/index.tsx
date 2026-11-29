@@ -17,10 +17,6 @@ const configSections: Array<{ key: ConfigSectionKey; label: string; description:
     { key: "channels", label: "个人渠道", description: "模型服务与个人工作流", icon: <RadioTower className="size-4" /> },
 ];
 
-// 托管 BYOK 形态下，账户页与渠道配置都在这一页：用户既要能填自己的 Key，
-// 也要能查到用量与协议留痕，不能因为开了渠道入口就把账户页挤掉。
-const accountSection = { key: "account" as const, label: "账户与积分", description: "资料、用量与协议留痕", icon: <UserRound className="size-4" /> };
-
 const configSectionKeys: ConfigSectionKey[] = ["channels", "models", "account"];
 
 export function isConfigSection(value: string | null): value is ConfigSectionKey {
@@ -43,10 +39,17 @@ export default function SettingsPage() {
     const updateConfig = useConfigStore((state) => state.updateConfig);
     const shouldPromptContinue = searchParams.get("continue") === "1";
     const userChannels = config.channels.filter((channel) => channel.scope !== "system");
+    // 托管 BYOK 形态下，账户页与渠道配置都在这一页：用户既要能填自己的 Key，
+    // 也要能查到用量与协议留痕，不能因为开了渠道入口就把账户页挤掉。
+    // BYOK 站不卖积分，平台托管形态仍保留余额入口，因此标签按形态区分。
+    const accountSection = useMemo(
+        () => ({ key: "account" as const, label: customChannelsEnabled ? "账户" : "账户与积分", description: "资料、用量与协议留痕", icon: <UserRound className="size-4" /> }),
+        [customChannelsEnabled],
+    );
     const visibleConfigSections = useMemo(() => {
         const sections = customChannelsEnabled ? configSections : configSections.filter((section) => section.key !== "channels");
         return HostedAccountCenter ? [...sections, accountSection] : sections;
-    }, [customChannelsEnabled]);
+    }, [accountSection, customChannelsEnabled]);
 
     const isVisibleConfigSection = (value: string | null): value is ConfigSectionKey => isConfigSection(value) && visibleConfigSections.some((section) => section.key === value);
 

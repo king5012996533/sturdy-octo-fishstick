@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, Outlet, useLocation, useParams } from "react-router";
 
 import { FullScreenLoader, WorkspaceRouteLoader } from "@/components/ui/aceternity/full-screen-loader";
@@ -14,6 +14,7 @@ import { loadAssetsPage, loadCanvasPage, loadCanvasProjectPage, loadCreatePage, 
 import { CanvasRefreshShell } from "@/pages/canvas/canvas-refresh-shell";
 import RouteErrorPage from "@/pages/route-error";
 import { isLocalWorkspaceMode } from "@/services/workspace-mode";
+import { useUserStore } from "@/stores/use-user-store";
 
 const AssetsPage = lazy(loadAssetsPage);
 const CanvasPage = lazy(loadCanvasPage);
@@ -117,12 +118,22 @@ function hostedUserRoutes() {
     return [
         // 积分中心是唯一的充值入口（余额、充值档位、订单、流水都来自托管路由组里的
         // /api/finance/*）：本地/桌面构建没有这些接口，入口被摇树删除，避免必然 404。
-        ...(WalletPage ? [{ path: "/wallet", element: deferred(<WalletPage />) }] : []),
+        ...(WalletPage ? [{ path: "/wallet", element: <HostedWalletRoute component={WalletPage} /> }] : []),
         // 旧的订阅与充值页已下线，历史书签与外部跳转统一落到积分中心，不再 404。
         ...(WalletPage ? [{ path: "/billing", element: <Navigate to="/wallet" replace /> }] : []),
         // 帮助与反馈同积分中心：工单接口只注册在托管路由组里，本地/桌面构建没有后端。
         ...(SupportPage ? [{ path: "/support", element: deferred(<SupportPage />) }] : []),
     ];
+}
+
+/**
+ * BYOK 站不卖积分：/wallet 直接回用户中心，避免旧书签或手输地址落进充值页。
+ * 平台托管形态（自带渠道关闭）仍渲染完整积分中心。
+ */
+function HostedWalletRoute({ component: WalletPage }: { component: ComponentType }) {
+    const byok = useUserStore((state) => state.features.customChannelsEnabled);
+    if (byok) return <Navigate to="/settings?section=account" replace />;
+    return deferred(<WalletPage />);
 }
 
 /**

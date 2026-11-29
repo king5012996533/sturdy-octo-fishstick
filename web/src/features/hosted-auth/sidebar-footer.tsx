@@ -47,8 +47,10 @@ export function hostedAuthIdentityLabel(user: { username?: string; email?: strin
  * 从 Popover 里抽出来是为了让它能在不打开浮层的情况下被断言 —— 浮层内容在收起时
  * 根本不渲染，否则「退出登录到底还在不在」这件事就只能靠手工点开确认。
  */
-export function HostedAuthAccountPanel({ onLogout, pending, onNavigate }: { onLogout: () => void; pending: boolean; onNavigate?: () => void }) {
+export function HostedAuthAccountPanel({ onLogout, pending, onNavigate, byok: byokProp }: { onLogout: () => void; pending: boolean; onNavigate?: () => void; byok?: boolean }) {
     const user = useUserStore((state) => state.user);
+    const byokFromStore = useUserStore((state) => state.features.customChannelsEnabled);
+    const byok = byokProp ?? byokFromStore;
     const label = user ? user.displayName || user.username : "账户";
     const identity = hostedAuthIdentityLabel(user);
 
@@ -82,15 +84,19 @@ export function HostedAuthAccountPanel({ onLogout, pending, onNavigate }: { onLo
             {/* 余额、帮助与模型介绍都归到"我的"这一层：它们不是创作路径上的一步，
                 常驻侧栏会让导航条越堆越长。放在账户菜单里仍然是一步可达，
                 不用先绕进用户中心再找。 */}
-            <Link
-                to="/wallet"
-                onClick={onNavigate}
-                data-testid="hosted-auth-account-wallet"
-                className="flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-[13px] text-foreground/80 transition-colors hover:bg-foreground/5 focus-visible:outline focus-visible:outline-2"
-            >
-                <CircleDollarSign className="size-4 shrink-0" />
-                <span>积分中心</span>
-            </Link>
+            {/* BYOK 站不卖积分：账号自带渠道的生成不计费，留一个充值入口只会让人
+                以为这里能买额度。平台托管形态（自带渠道关闭）才保留积分中心。 */}
+            {byok ? null : (
+                <Link
+                    to="/wallet"
+                    onClick={onNavigate}
+                    data-testid="hosted-auth-account-wallet"
+                    className="flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-[13px] text-foreground/80 transition-colors hover:bg-foreground/5 focus-visible:outline focus-visible:outline-2"
+                >
+                    <CircleDollarSign className="size-4 shrink-0" />
+                    <span>积分中心</span>
+                </Link>
+            )}
 
             {/* 模型介绍是公开页，只读、不带工作区外壳；新开标签进去，用户手里的画布不会被顶掉。 */}
             <Link

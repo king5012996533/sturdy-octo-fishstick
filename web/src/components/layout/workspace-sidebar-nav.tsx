@@ -57,7 +57,7 @@ function buildNav(features: FeatureAvailability, brandName: string, adminConsole
                 // 积分中心、帮助与反馈、模型介绍都收进了账户菜单：它们回答的是
                 // "我的账号什么状态、这个平台有哪些模型"，不在创作路径上，挤在侧栏里
                 // 只会和首页/项目/资产这些真正的工作区入口抢注意力。
-                // 充值入口仍然只有「积分中心」一处，只是换了位置。
+                // 平台形态的充值入口仍只有「积分中心」一处，只是换了位置；BYOK 站不展示它。
                 // 托管形态的模型与执行凭证都由平台持有，用户端没有任何可配置项：
                 // 保留入口只会把"选模型"包装成"配模型"，把用户引向一个空设置页。
                 ...(userChannelConfigVisible(features.customChannelsEnabled)

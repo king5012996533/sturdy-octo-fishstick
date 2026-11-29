@@ -5,6 +5,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { App } from "antd";
 import { MemoryRouter } from "react-router";
 
+import { defaultFeatureAvailability, useUserStore } from "@/stores/use-user-store";
+
 import { detectHostedAuth, type HostedAuthMethod } from "../src/features/hosted-auth/api";
 import { resolveHostedAuthGatePhase } from "../src/features/hosted-auth/gate";
 import { isValidPasswordInput, isValidPasswordTargetInput, isValidPhoneInput, normalizePhoneInput, resolveDevCodeHint } from "../src/features/hosted-auth/credentials";
@@ -19,6 +21,7 @@ const read = (path: string) => readFileSync(resolve(root, path), "utf8");
 
 afterEach(() => {
     apiClient.defaults.adapter = originalAdapter;
+    useUserStore.getState().setFeatures(defaultFeatureAvailability);
 });
 
 /** 用 axios adapter 桩住 HTTP，避免测试依赖真实后端。 */
@@ -278,6 +281,26 @@ describe("hosted auth logout", () => {
         // 用户中心必须从账户菜单进得去，否则整页只能靠手输地址打开。
         expect(panel).toContain('data-testid="hosted-auth-account-center"');
         expect(panel).toContain('href="/settings?section=account"');
+    });
+
+    test("BYOK 站不展示积分中心，平台形态才保留", () => {
+        const byokPanel = renderToStaticMarkup(
+            <MemoryRouter>
+                <App>
+                    <HostedAuthAccountPanel onLogout={() => {}} pending={false} byok />
+                </App>
+            </MemoryRouter>,
+        );
+        expect(byokPanel).not.toContain('data-testid="hosted-auth-account-wallet"');
+
+        const platformPanel = renderToStaticMarkup(
+            <MemoryRouter>
+                <App>
+                    <HostedAuthAccountPanel onLogout={() => {}} pending={false} byok={false} />
+                </App>
+            </MemoryRouter>,
+        );
+        expect(platformPanel).toContain('data-testid="hosted-auth-account-wallet"');
     });
 
     test("身份副标题按邮箱、绑定标识、用户名依次回落", () => {
