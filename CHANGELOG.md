@@ -1,6 +1,6 @@
 # Changelog
 
-All notable public changes to BeefTV are documented in this file.
+All notable public changes to KinoTV are documented in this file.
 
 ## Unreleased
 
@@ -8,16 +8,16 @@ All notable public changes to BeefTV are documented in this file.
 - The MCP adapter can also run in remote mode against an existing local or hosted Kinotv service through `KINOTV_MCP_BASE_URL` plus a session cookie or desktop token, so Agent runs, tasks, credits and canvas writes land in that service's backend.
 - Hosted accounts can create scoped MCP personal access tokens from Settings, copy Claude Code / Claude Desktop connection snippets, and revoke access. MCP runs created with a token are tagged with `source=mcp` and the originating token ID.
 - MCP tokens now carry an Agent grant with per-run and per-day credit budgets. Reservations are atomic across concurrent runs, text token top-ups count against the same budget, autonomous runs stop at the grant limit, and budget increases require user approval in the authorization center.
-- Built-in BeefAPI can be connected from the desktop app without pasting a key.
+- Desktop users can connect a hosted model channel without pasting a key.
 - Prepared the first audited public source snapshot.
 - Added reproducible local builds, automated quality checks, and multi-architecture container publishing.
-- Standardized public artifacts, runtime identifiers, documentation, and repository links on the BeefTV name.
+- Standardized public artifacts, runtime identifiers, documentation, and repository links on the KinoTV name.
 
 ## v1.5.9
 
 - Validate reference image dimensions, aspect ratios, file sizes and audio/video duration using each model's configured capabilities before submitting.
 - Preserve supported reference counts, resolutions and durations instead of silently dropping media or downgrading requested settings.
-- Support local and inline reference audio for BeefAPI and native Ark channels, while retaining provider-specific audio-only rules.
+- Support local and inline reference audio for hosted and native Ark channels, while retaining provider-specific audio-only rules.
 - Show actionable reference conversion and request-size errors in both canvas nodes and task history, with safe diagnostics and no unsafe unchanged retries.
 
 ## v1.5.8
@@ -50,12 +50,12 @@ All notable public changes to BeefTV are documented in this file.
 - Distinguish content moderation, account quota, provider billing, invalid parameters, rate limits, uncertain submissions and failed result downloads without guessing refunds or the offending input.
 - Preserve safe error codes and request identifiers for support, including business errors returned with HTTP 200 and JSON errors inside media downloads.
 - Prevent unsafe unchanged batch retries; edited prompts and reference media can be submitted as new attempts after moderation failures.
-- Cover all 42 currently declared BeefAPI error codes with a shared frontend and backend regression contract.
+- Cover all 42 currently declared upstream error codes with a shared frontend and backend regression contract.
 - Improved the shared model picker with a viewport-safe, internally scrollable layout and consistent single-line model options.
 - Removed redundant model icons, secondary descriptions, and stale option backgrounds from model selection UI.
 - Restored native right-click paste behavior in canvas prompt editors and added regression coverage.
 - Added regression coverage for generation output delivery, model picker overflow, and local generation error handling.
-- Added a canonical local app update script to keep one installed BeefTV application instead of accumulating duplicate builds.
+- Added a canonical local app update script to keep one installed KinoTV application instead of accumulating duplicate builds.
 
 ## v1.5.3
 
@@ -73,6 +73,6 @@ All notable public changes to BeefTV are documented in this file.
 
 ## v1.5.1
 
-- Initial public BeefTV snapshot.
+- Initial public KinoTV snapshot.
 - Local-first AI video workspace with image, video, audio, text, asset, canvas, and model-channel workflows.
-- BeefAPI remains a built-in local channel while its model catalog is discovered dynamically.
+- A built-in local channel keeps its model catalog discovered dynamically.

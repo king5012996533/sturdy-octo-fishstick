@@ -104,10 +104,13 @@ if grep -RIEIl \
     --exclude-dir='.git' \
     --exclude='*.png' --exclude='*.jpg' --exclude='*.jpeg' --exclude='*.gif' \
     --exclude='*.wasm' --exclude='*.mp4' \
-    '(^|[^A-Za-z0-9.-])(kinotv\.)?xingtudesign\.com' \
+    'xingtudesign\.com' \
     "$root" > "${TMPDIR:-/tmp}/beeftv-public-audit-domains-$$" 2>/dev/null; then
     while IFS= read -r path; do
-        report_forbidden "internal domain: ${path#"$root"/}"
+        # 只放行 BYOK 体验站这一个精确 HTTPS 地址；同一文件里的其他内部域名仍会被拦下。
+        if sed 's#https://byok\.xingtudesign\.com##g' "$path" | grep -Eq '(^|[^A-Za-z0-9.-])(kinotv\.)?xingtudesign\.com'; then
+            report_forbidden "internal domain: ${path#"$root"/}"
+        fi
     done < "${TMPDIR:-/tmp}/beeftv-public-audit-domains-$$"
 fi
 rm -f "${TMPDIR:-/tmp}/beeftv-public-audit-domains-$$"

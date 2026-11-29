@@ -18,6 +18,10 @@
 </p>
 
 <p align="center">
+  <a href="https://byok.xingtudesign.com/"><strong>在线体验（BYOK，自备 API Key）</strong></a>
+</p>
+
+<p align="center">
   <a href="#产品演示">产品演示</a> ·
   <a href="#技术架构">技术架构</a> ·
   <a href="#快速开始">快速开始</a> ·
