@@ -68,9 +68,9 @@ func (s *Service) mcpListModels(raw json.RawMessage) (any, error) {
 		if intentErr != nil {
 			return nil, intentErr
 		}
-		catalog, err = s.cloudAgentModelList(intent)
+		catalog, err = s.cloudAgentModelList(args.UserID, intent)
 	} else {
-		catalog, err = s.cloudAgentModelList(nil)
+		catalog, err = s.cloudAgentModelList(args.UserID, nil)
 	}
 	if err != nil {
 		return nil, err

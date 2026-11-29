@@ -31,7 +31,7 @@ func TestBeefAPIMCPListedSelectionCanEnterMediaApproval(t *testing.T) {
 	}
 	item := models[0]
 	selection := item["selection"].(map[string]any)
-	_, err := s.cloudAgentMediaModelName(cloudAgentMediaArgs{
+	_, err := s.cloudAgentMediaModelName("", cloudAgentMediaArgs{
 		Mode: "image", ChannelID: selection["channelId"].(string), ChannelModelKey: selection["channelModelKey"].(string),
 	})
 	if err != nil {

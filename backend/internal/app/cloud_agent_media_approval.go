@@ -13,6 +13,7 @@ type CloudAgentMediaSettings struct {
 	LogicalModelID  string `json:"logicalModelId,omitempty"`
 	ChannelID       string `json:"channelId,omitempty"`
 	ChannelModelKey string `json:"channelModelKey,omitempty"`
+	BYOKModelKey    string `json:"byokModelKey,omitempty"`
 	Size            string `json:"size"`
 	Quality         string `json:"quality"`
 }
@@ -29,7 +30,11 @@ func (s *Service) updateCloudAgentMediaApproval(run *model.CloudAgentExecution, 
 	if args.Mode != "image" {
 		return BadAuthRequest("仅图片生成审批支持修改模型、画幅和质量")
 	}
-	args.LogicalModelID, args.ChannelID, args.ChannelModelKey = settings.LogicalModelID, settings.ChannelID, settings.ChannelModelKey
+	// 只改画幅/质量时，前端没有（也不需要）回传模型选择；尤其 BYOK 模型不在
+	// 浏览器目录里，清空选择会让一次合法的改尺寸变成"请重新选择模型"。
+	if settings.LogicalModelID != "" || settings.ChannelID != "" || settings.ChannelModelKey != "" || settings.BYOKModelKey != "" {
+		args.LogicalModelID, args.ChannelID, args.ChannelModelKey, args.BYOKModelKey = settings.LogicalModelID, settings.ChannelID, settings.ChannelModelKey, settings.BYOKModelKey
+	}
 	args.Size, args.Quality = settings.Size, settings.Quality
 	raw, err := json.Marshal(args)
 	if err != nil {
@@ -56,7 +61,7 @@ func (s *Service) updateCloudAgentMediaApproval(run *model.CloudAgentExecution, 
 	if err := validateCloudAgentResolvedMediaOptions(req.Input["config"].(map[string]any), resolved.Config); err != nil {
 		return err
 	}
-	name, err := s.cloudAgentMediaModelName(args)
+	name, err := s.cloudAgentMediaModelName(run.UserID, args)
 	if err != nil {
 		return err
 	}

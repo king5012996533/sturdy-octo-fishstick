@@ -640,7 +640,7 @@ func (s *Service) advanceCloudAgent(run *model.CloudAgentExecution) (err error) 
 	// 上一步登记的待看图片只在这一步随消息发给模型，发送前即清空，避免重复计费。
 	inspectionMedia := cloudAgentAttachInspectionImages(&state, &canonical)
 	config := map[string]any{"channelId": state.Request.ChannelID, "channelModelKey": state.Request.ChannelModelKey, "model": firstNonEmpty(state.Request.ChannelModelKey, state.Request.Model)}
-	if localConfig, ok := s.localAgentProviderConfig(state.Request.Model); ok && (state.Request.ChannelID == "" || state.Request.ChannelID == localAgentManagedChannelID) && state.Request.LogicalModelID == "" {
+	if localConfig, ok := s.managedAgentProviderConfig(run.UserID, state.Request.Model); ok && (state.Request.ChannelID == "" || state.Request.ChannelID == localAgentManagedChannelID) && state.Request.LogicalModelID == "" {
 		for key, value := range localConfig {
 			config[key] = value
 		}
@@ -927,7 +927,7 @@ func (s *Service) advanceCloudAgentTool(run *model.CloudAgentExecution, state *c
 				return s.cloudAgentMediaError(run, state, "admission", false, false, err)
 			}
 			plan = prepared
-			modelName, err = s.cloudAgentMediaModelName(plan.Args)
+			modelName, err = s.cloudAgentMediaModelName(run.UserID, plan.Args)
 			if err != nil {
 				return s.cloudAgentMediaError(run, state, "admission", false, false, err)
 			}

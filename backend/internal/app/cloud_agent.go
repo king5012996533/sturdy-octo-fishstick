@@ -217,13 +217,13 @@ func validateCloudAgentRequest(req *CloudAgentRequest) error {
 
 const localAgentManagedChannelID = "local"
 
-func (s *Service) validateCloudAgentRequestForService(req *CloudAgentRequest) error {
+func (s *Service) validateCloudAgentRequestForService(userID string, req *CloudAgentRequest) error {
 	if err := validateCloudAgentRequest(req); err == nil {
 		return nil
 	} else if req == nil || req.LogicalModelID != "" || req.ChannelID != "" || req.ChannelModelKey != "" {
 		return err
 	}
-	if _, ok := s.localAgentProviderConfig(req.Model); !ok {
+	if _, ok := s.managedAgentProviderConfig(userID, req.Model); !ok {
 		return validateCloudAgentRequest(req)
 	}
 	req.ChannelID = localAgentManagedChannelID
@@ -435,7 +435,7 @@ func (s *Service) CreateCloudAgentRun(userID string, req CloudAgentRequest, pare
 	if err != nil {
 		return nil, err
 	}
-	if err := s.validateCloudAgentRequestForService(&req); err != nil {
+	if err := s.validateCloudAgentRequestForService(userID, &req); err != nil {
 		return nil, err
 	}
 	if userID == "" {
@@ -583,7 +583,7 @@ func (s *Service) CreateCloudAgentRun(userID string, req CloudAgentRequest, pare
 	canonical.PromptCacheKey = cloudAgentPromptCacheKey(req.CanvasID, canonical.SystemPrompt)
 	attachCloudAgentPlan(&canonical, inheritedPlan)
 	config := map[string]any{"channelId": req.ChannelID, "channelModelKey": req.ChannelModelKey, "model": firstNonEmpty(req.ChannelModelKey, req.Model), "systemPrompt": system}
-	if localConfig, ok := s.localAgentProviderConfig(req.Model); ok && (req.ChannelID == "" || req.ChannelID == localAgentManagedChannelID) && req.LogicalModelID == "" {
+	if localConfig, ok := s.managedAgentProviderConfig(userID, req.Model); ok && (req.ChannelID == "" || req.ChannelID == localAgentManagedChannelID) && req.LogicalModelID == "" {
 		for key, value := range localConfig {
 			config[key] = value
 		}

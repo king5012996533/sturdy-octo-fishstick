@@ -16,7 +16,7 @@ import (
 )
 
 // The Agent uses the same public catalog as the composer, never a second routing policy.
-func (s *Service) cloudAgentModelList(intent *ModelRequestIntent) (any, error) {
+func (s *Service) cloudAgentModelList(userID string, intent *ModelRequestIntent) (any, error) {
 	catalog, err := s.ModelCatalog(intent)
 	if err != nil {
 		return nil, err
@@ -35,7 +35,45 @@ func (s *Service) cloudAgentModelList(intent *ModelRequestIntent) (any, error) {
 		}
 	}
 	payload := map[string]any{"source": catalog.Source, "models": items, "intent": intent}
-	return s.appendLocalBeefAPIModels(payload, intent), nil
+	return s.appendAgentChannelModels(userID, payload, intent), nil
+}
+
+// appendAgentChannelModels 补上渠道目录里 Agent 可直接使用的模型。
+//
+// 本地模式沿用显式 channelId 的选择项；托管 BYOK 模式输出 byokModelKey，
+// 由服务端按账号自己的渠道组装任务，因此任务不会落到平台计费渠道上。
+func (s *Service) appendAgentChannelModels(userID string, catalog any, intent *ModelRequestIntent) any {
+	if s.IsLocalMode() {
+		return s.appendLocalBeefAPIModels(catalog, intent)
+	}
+	payload, _ := catalog.(map[string]any)
+	if payload == nil {
+		payload = map[string]any{"models": []map[string]any{}}
+	}
+	models := coerceCatalogModels(payload["models"])
+	byok := s.hostedBYOKModelListItems(s.agentChannelModels(userID), intent)
+	if len(byok) == 0 {
+		payload["models"] = models
+		return payload
+	}
+	// BYOK 模型优先：同名模型不再同时暴露平台渠道，避免 Agent 选中会扣积分的
+	// 系统渠道而不是用户自己的 Key。
+	preferred := map[string]bool{}
+	for _, item := range byok {
+		if name := catalogModelName(item); name != "" {
+			preferred[strings.ToLower(name)] = true
+		}
+	}
+	merged := make([]map[string]any, 0, len(byok)+len(models))
+	merged = append(merged, byok...)
+	for _, item := range models {
+		if name := catalogModelName(item); name != "" && preferred[strings.ToLower(name)] {
+			continue
+		}
+		merged = append(merged, item)
+	}
+	payload["models"] = merged
+	return payload
 }
 
 // Resolve actual canvas resources before filtering the shared catalog. Counts
@@ -95,6 +133,7 @@ type cloudAgentMediaArgs struct {
 	LogicalModelID     string   `json:"logicalModelId"`
 	ChannelID          string   `json:"channelId"`
 	ChannelModelKey    string   `json:"channelModelKey"`
+	BYOKModelKey       string   `json:"byokModelKey"`
 	Duration           int      `json:"durationSeconds"`
 	Size               string   `json:"size"`
 	Quality            string   `json:"quality"`
@@ -151,9 +190,19 @@ var cloudAgentGenerationAdapters = map[string]struct{}{
 	"image": {}, "video": {}, "audio": {},
 }
 
-func (s *Service) cloudAgentMediaModelName(a cloudAgentMediaArgs) (string, error) {
+func (s *Service) cloudAgentMediaModelName(userID string, a cloudAgentMediaArgs) (string, error) {
 	if !cloudAgentGenerationModeSupported(a.Mode) {
 		return "", BadAuthRequest("生成模式当前不受 Agent 支持")
+	}
+	if a.BYOKModelKey != "" {
+		item, ok := s.agentChannelModel(userID, a.BYOKModelKey)
+		if ok && item.Enabled && item.Protocol != "" && normalizeCapability(item.Capability) == normalizeCapability(a.Mode) && cloudAgentGenerationModeSupported(item.Capability) {
+			if item.DisplayName != "" {
+				return item.DisplayName, nil
+			}
+			return item.Model, nil
+		}
+		return "", BadAuthRequest("模型目录已变化，请重新读取目录并询问用户选择模型")
 	}
 	catalog, err := s.ModelCatalog(nil)
 	if err != nil {
@@ -490,15 +539,38 @@ func (s *Service) prepareCloudAgentMedia(run *model.CloudAgentExecution, state *
 	if err := validateCloudAgentMediaArgs(a, state); err != nil {
 		return CreateTaskRequest{}, nil, err
 	}
-	if (a.LogicalModelID == "" && (a.ChannelID == "" || a.ChannelModelKey == "")) || (a.LogicalModelID != "" && (a.ChannelID != "" || a.ChannelModelKey != "")) {
-		return CreateTaskRequest{}, nil, BadAuthRequest("请复制 model_list 的 selection：逻辑模型或系统渠道二选一，不得混用")
+	if a.ChannelID != "" && a.ChannelModelKey == "" || a.ChannelID == "" && a.ChannelModelKey != "" {
+		return CreateTaskRequest{}, nil, BadAuthRequest("渠道选择不完整，请重新复制 model_list 的 selection")
+	}
+	selected := 0
+	if a.LogicalModelID != "" {
+		selected++
+	}
+	if a.ChannelID != "" {
+		selected++
+	}
+	if a.BYOKModelKey != "" {
+		selected++
+	}
+	if selected != 1 {
+		return CreateTaskRequest{}, nil, BadAuthRequest("请复制 model_list 的 selection：逻辑模型、平台渠道或自带渠道三选一，不得混用")
 	}
 	_, _, refs, err := cloudAgentMediaDocument(s.repo, run.UserID, state.Request.CanvasID, a)
 	if err != nil {
 		return CreateTaskRequest{}, nil, err
 	}
 	config := map[string]any{"count": "1"}
-	if a.ChannelID != "" {
+	modelKey := a.ChannelModelKey
+	if a.BYOKModelKey != "" {
+		item, ok := s.agentChannelModel(run.UserID, a.BYOKModelKey)
+		if !ok || !item.Enabled || item.Protocol == "" || !cloudAgentGenerationModeSupported(item.Capability) || normalizeCapability(item.Capability) != normalizeCapability(a.Mode) {
+			return CreateTaskRequest{}, nil, BadAuthRequest("模型目录已变化，请重新读取目录并询问用户选择模型")
+		}
+		// 不带 channelId：这是用户自带渠道，taskInputUsesCustomChannel 据此跳过
+		// 平台积分扣费，任务直接用账号自己的 Key 出网。
+		modelKey = item.Model
+		applyBYOKMediaConfig(config, item)
+	} else if a.ChannelID != "" {
 		config["channelId"], config["channelModelKey"], config["model"] = a.ChannelID, a.ChannelModelKey, a.ChannelModelKey
 		if item, ok := s.localChannelModel(a.ChannelID, a.ChannelModelKey); ok {
 			if item.Protocol != "" {
@@ -547,7 +619,37 @@ func (s *Service) prepareCloudAgentMedia(run *model.CloudAgentExecution, state *
 		metadata["videoEditOperation"] = operation
 	}
 	input["metadata"] = metadata
-	return CreateTaskRequest{ProjectID: state.Request.CanvasID, Type: "canvas_" + a.Mode, Operation: operation, Prompt: a.Prompt, LogicalModelID: a.LogicalModelID, Model: a.ChannelModelKey, Input: input}, &cloudAgentMediaPlan{Args: a, CallID: call.ID}, nil
+	return CreateTaskRequest{ProjectID: state.Request.CanvasID, Type: "canvas_" + a.Mode, Operation: operation, Prompt: a.Prompt, LogicalModelID: a.LogicalModelID, Model: modelKey, Input: input}, &cloudAgentMediaPlan{Args: a, CallID: call.ID}, nil
+}
+
+// applyBYOKMediaConfig 把账号渠道展开成"自定义渠道"任务配置。
+// 这里刻意不写 channelId：平台据此判断这是用户自带的 Key，不扣积分，也不会
+// 走平台渠道的价格表或路由策略。
+func applyBYOKMediaConfig(config map[string]any, item localChannelModel) {
+	config["model"] = item.Model
+	if item.BaseURL != "" {
+		config["baseUrl"] = item.BaseURL
+	}
+	if item.APIKey != "" {
+		config["apiKey"] = item.APIKey
+	}
+	if item.SecretKey != "" {
+		config["secretKey"] = item.SecretKey
+	}
+	if item.APIFormat != "" {
+		config["apiFormat"] = item.APIFormat
+	}
+	if item.Protocol != "" {
+		config["interfaceType"] = item.Protocol
+	}
+	if item.Headers != nil {
+		config["headers"] = item.Headers
+	}
+	if item.CapabilityConfig != nil {
+		config["capabilityConfig"] = item.CapabilityConfig
+	} else if defaults := DefaultModelCapabilityConfigForModel(item.Protocol, item.Model); defaults != nil {
+		config["capabilityConfig"] = defaults
+	}
 }
 
 func saveCloudAgentDocument(repo *repository.Repository, canvas *model.CanvasProject, doc map[string]any, policy RuntimePolicySetting) error {
