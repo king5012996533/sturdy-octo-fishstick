@@ -1,0 +1,15 @@
+[Unit]
+Description=KinoTV BYOK 恢复演练（从最新备份恢复并真起一次服务）
+After=kinotv-byok-backup.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/kinotv-byok.env
+Environment=KINOTV_DATA_DIR=/opt/kinotv-byok/data
+Environment=KINOTV_BACKUP_DIR=/root/backups/kinotv-byok
+Environment=KINOTV_BINARY=/opt/kinotv-byok/kinotv-server
+Environment=KINOTV_DRILL_PORT=18098
+Environment=CANVAS_OFFICIAL_PLUGIN_DIR=/opt/kinotv-byok/plugin-packages
+Environment=CANVAS_DISABLE_BUILTIN_CHANNELS=true
+Environment=KINOTV_DRILL_ALLOW_EMPTY_CHANNELS=1
+ExecStart=/opt/kinotv/scripts/kinotv/kinotv-restore.sh latest --target /var/lib/kinotv-byok/restore-drill --force --with-media --drill

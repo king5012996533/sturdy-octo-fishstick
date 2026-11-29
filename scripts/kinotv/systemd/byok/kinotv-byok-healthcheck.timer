@@ -1,0 +1,10 @@
+[Unit]
+Description=每 5 分钟巡检一次 KinoTV BYOK
+
+[Timer]
+OnBootSec=4min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

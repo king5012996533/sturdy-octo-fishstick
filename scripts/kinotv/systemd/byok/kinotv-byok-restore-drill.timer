@@ -1,0 +1,10 @@
+[Unit]
+Description=每周日 05:00 做一次 KinoTV BYOK 恢复演练
+
+[Timer]
+OnCalendar=Sun *-*-* 05:00:00
+Persistent=true
+AccuracySec=5min
+
+[Install]
+WantedBy=timers.target

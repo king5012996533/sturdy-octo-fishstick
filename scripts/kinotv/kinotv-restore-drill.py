@@ -163,8 +163,13 @@ def main():
     if status == 200:
         config = (json.loads(body).get("data") or {}).get("config") or {}
         channels = config.get("channels") or []
-    check("恢复后平台模型配置可读", status == 200 and len(channels) > 0,
-          "http=%d channels=%d" % (status, len(channels)))
+    # 纯 BYOK 部署本来就可能一个渠道都没有：有渠道才通过，会把"用户还没填 Key"
+    # 误判成"恢复失败"。这类部署显式打开开关，只断言配置接口可读；商业站默认仍要求
+    # 至少一个渠道，避免把空配置漏过验收。
+    allow_empty_channels = os.environ.get("KINOTV_DRILL_ALLOW_EMPTY_CHANNELS", "").strip().lower() in ("1", "true", "yes", "on")
+    config_ok = status == 200 and (allow_empty_channels or len(channels) > 0)
+    check("恢复后平台模型配置可读", config_ok,
+          "http=%d channels=%d%s" % (status, len(channels), "（允许空渠道）" if allow_empty_channels else ""))
 
     status, _ = session.call("GET", base + "/api/projects")
     check("恢复后能读取自己的画布列表", status == 200, "http=%d" % status)

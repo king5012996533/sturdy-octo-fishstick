@@ -30,6 +30,7 @@ DISK_MAX_PERCENT="${KINOTV_HEALTH_DISK_MAX_PERCENT:-90}"
 RENOTIFY_HOURS="${KINOTV_HEALTH_RENOTIFY_HOURS:-6}"
 STATE_DIR="${KINOTV_HEALTH_STATE_DIR:-/var/lib/kinotv}"
 LOG="${KINOTV_HEALTH_LOG:-/var/log/kinotv-health.log}"
+ALERT_LABEL="${KINOTV_HEALTH_ALERT_LABEL:-KinoTV}"
 ALERT_CMD="${KINOTV_ALERT_CMD:-$SCRIPT_DIR/kinotv-alert.py}"
 ENABLE_ALERT=1
 
@@ -226,12 +227,12 @@ if [ "$ENABLE_ALERT" -eq 1 ]; then
         if [ "$STATUS" = "ALERT" ]; then
             LAST_ALERT_AT="$(cat "$LAST_ALERT_FILE" 2>/dev/null || echo 0)"
             if [ "$LAST_STATUS" != "ALERT" ] || [ $((NOW - LAST_ALERT_AT)) -gt $((RENOTIFY_HOURS * 3600)) ]; then
-                python3 "$ALERT_CMD" "[KinoTV 健康巡检异常]
+                python3 "$ALERT_CMD" "[$ALERT_LABEL 健康巡检异常]
 $LINE" ALERT >/dev/null 2>&1 || printf '告警发送失败，请检查 %s\n' "$ALERT_CMD" >&2
                 printf '%s\n' "$NOW" > "$LAST_ALERT_FILE" 2>/dev/null || true
             fi
         elif [ "$LAST_STATUS" = "ALERT" ]; then
-            python3 "$ALERT_CMD" "[KinoTV 健康巡检已恢复]
+            python3 "$ALERT_CMD" "[$ALERT_LABEL 健康巡检已恢复]
 $LINE" RECOVERED >/dev/null 2>&1 || true
         fi
     fi

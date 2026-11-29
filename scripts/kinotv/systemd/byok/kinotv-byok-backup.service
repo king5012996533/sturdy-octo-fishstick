@@ -1,0 +1,11 @@
+[Unit]
+Description=KinoTV BYOK 数据备份（SQLite 在线快照 + 配置 + 用户资源）
+Documentation=file:/opt/kinotv/docs/hosted-deployment.md
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/kinotv-byok.env
+Environment=KINOTV_DATA_DIR=/opt/kinotv-byok/data
+Environment=KINOTV_BACKUP_DIR=/root/backups/kinotv-byok
+ExecStart=/opt/kinotv/scripts/kinotv/kinotv-backup.sh

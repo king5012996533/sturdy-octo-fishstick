@@ -1,0 +1,10 @@
+[Unit]
+Description=每天 03:10 执行 KinoTV BYOK 备份
+
+[Timer]
+OnCalendar=*-*-* 03:10:00
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

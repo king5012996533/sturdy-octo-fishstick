@@ -1,0 +1,13 @@
+[Unit]
+Description=KinoTV BYOK 健康巡检（服务探针 + 备份与演练新鲜度 + 磁盘）
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/kinotv-byok.env
+Environment=KINOTV_HEALTH_BASE_URL=http://127.0.0.1:8091
+Environment=KINOTV_BACKUP_DIR=/root/backups/kinotv-byok
+Environment=KINOTV_HEALTH_STATE_DIR=/var/lib/kinotv-byok
+Environment=KINOTV_HEALTH_LOG=/var/log/kinotv-byok-health.log
+Environment=KINOTV_HEALTH_ALERT_LABEL=KinoTV-BYOK
+Environment=KINOTV_ALERT_CMD=/opt/kinotv/scripts/kinotv/kinotv-alert.py
+ExecStart=/opt/kinotv/scripts/kinotv/kinotv-healthcheck.sh

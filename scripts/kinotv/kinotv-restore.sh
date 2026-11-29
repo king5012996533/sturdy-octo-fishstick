@@ -277,6 +277,7 @@ if [ "$DRILL" -eq 1 ]; then
         CANVAS_AUTH_DATABASE_URL="$TARGET/kinotv-auth.db" \
         CANVAS_AUTH_STATE_SECRET="$mock_secret" \
         CANVAS_AUTH_DEV_ECHO_CODE=0 \
+        CANVAS_AUTH_COOKIE_SECURE=false \
         CANVAS_OFFICIAL_PLUGIN_DIR="${CANVAS_OFFICIAL_PLUGIN_DIR:-/opt/kinotv/plugin-packages}" \
         "$BINARY" >> "$DRILL_LOG" 2>&1 &
     DRILL_PID=$!
