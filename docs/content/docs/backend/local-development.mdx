@@ -43,7 +43,7 @@ CANVAS_BACKEND_ADDR=127.0.0.1:8080 \
 CANVAS_BACKEND_DATA_DIR=../.local/project-workbench-debug \
 GOCACHE=../.local/cache/go-build \
 GOMODCACHE=../.local/cache/go-mod \
-go run ./cmd/server
+go run ./cmd/selfhost
 ```
 
 前端另开终端：
@@ -94,7 +94,7 @@ scripts/start-whisper-local.sh
 cd backend
 CANVAS_BACKEND_DATA_DIR=../.local/project-workbench-debug \
 CANVAS_WHISPER_BASE_URL=http://127.0.0.1:8082 \
-go run ./cmd/server
+go run ./cmd/selfhost
 ```
 
 ### 验证

@@ -13,9 +13,9 @@ function collectTestFiles(directory) {
     });
 }
 
-function run(files) {
+function run(files, extraArgs = []) {
     if (files.length === 0) return;
-    const result = Bun.spawnSync([process.execPath, "test", ...files], {
+    const result = Bun.spawnSync([process.execPath, "test", ...extraArgs, ...files], {
         cwd: root,
         stdin: "inherit",
         stdout: "inherit",
@@ -25,11 +25,14 @@ function run(files) {
 }
 
 const files = [...collectTestFiles(join(root, "test")), ...collectTestFiles(join(root, "src"))].sort();
+const playwrightImport = /from\s+["']playwright[\"']/;
 const isolated = files.filter((file) => {
     const source = readFileSync(join(root, file), "utf8");
+    if (playwrightImport.test(source)) return true;
     return source.includes("globalThis") && browserGlobalName.test(source);
 });
 const shared = files.filter((file) => !isolated.includes(file));
 
 run(shared);
-for (const file of isolated) run([file]);
+// 浏览器用例要拉起真实 Chrome 并整页导航，5s 默认超时在 CI 上不稳定。
+for (const file of isolated) run([file], ["--timeout", "30000"]);

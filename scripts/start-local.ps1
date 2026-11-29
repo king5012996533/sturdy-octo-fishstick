@@ -72,7 +72,7 @@ Set-Location -LiteralPath $backendDirLiteral
 `$env:GOCACHE = $(ConvertTo-PowerShellLiteral $goBuildCache)
 `$env:GOMODCACHE = $(ConvertTo-PowerShellLiteral $goModuleCache)
 Write-Host 'BeefTV后端：http://127.0.0.1:8080' -ForegroundColor Cyan
-go run ./cmd/server
+go run ./cmd/selfhost
 "@
 
 $webCommand = @"

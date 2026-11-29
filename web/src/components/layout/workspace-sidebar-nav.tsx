@@ -1,6 +1,6 @@
 import { Bot, ChevronRight, Home, PanelLeftClose, PanelLeftOpen, Plus, Settings2, ShieldCheck, Sun, Moon } from "lucide-react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { BrandLogoFrame } from "@/components/brand/brand-logo";
@@ -8,6 +8,7 @@ import { WorkspaceSidebarUpdate } from "@/components/layout/workspace-sidebar-up
 import { Kbd } from "@/components/ui/base/kbd";
 import { navigationTools, type NavigationToolSlug } from "@/constant/navigation-tools";
 import { aceternityMotion } from "@/lib/aceternity-motion";
+import { LazyHostedAuthSidebarFooter } from "@/lib/hosted-module-loader";
 import { cn } from "@/lib/utils";
 import { userChannelConfigVisible } from "@/lib/user-channel-ui";
 import { preloadWorkspaceRoute } from "@/lib/workspace-route-modules";
@@ -15,19 +16,6 @@ import { useUserStore, type FeatureAvailability } from "@/stores/use-user-store"
 import { useAppearanceStore } from "@/stores/use-appearance-store";
 import { useThemeStore } from "@/stores/use-theme-store";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
-
-/**
- * 托管登录的退出入口。
- *
- * 与 app-providers 的登录门同一手法：常量在构建期被替换，本地/桌面构建下返回 null，
- * 动态 import 变成死代码被摇树删除，本地产物里不会出现这个账号入口。
- */
-function resolveHostedAuthSidebarFooter(): ComponentType<{ collapsed: boolean }> | null {
-    if (!__BEEFTV_HOSTED_AUTH__) return null;
-    return lazy(() => import("@/features/hosted-auth").then((module) => ({ default: module.HostedAuthSidebarFooter })));
-}
-
-const HostedAuthSidebarFooter = resolveHostedAuthSidebarFooter();
 
 export type WorkspaceNavItem = {
     id: string;
@@ -349,9 +337,9 @@ export function WorkspaceSidebarNav({ collapsed, onNavigate, onOpenSearch, onExp
                         ))}
                     </div>
                 ) : null}
-                {HostedAuthSidebarFooter && !hideAccount ? (
+                {LazyHostedAuthSidebarFooter && !hideAccount ? (
                     <Suspense fallback={null}>
-                        <HostedAuthSidebarFooter collapsed={collapsed} />
+                        <LazyHostedAuthSidebarFooter collapsed={collapsed} />
                     </Suspense>
                 ) : null}
                 <WorkspaceSidebarUpdate collapsed={collapsed} />

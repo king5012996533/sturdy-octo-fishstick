@@ -82,6 +82,8 @@ jobs:
             BUILD_VERSION=${{ steps.build-info.outputs.version }}
             BUILD_COMMIT=${{ github.sha }}
             BUILD_TIME=${{ steps.build-info.outputs.build_time }}
+            BUILD_TARGET=./cmd/server
+            HOSTED_AUTH=1
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}

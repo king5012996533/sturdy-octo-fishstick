@@ -55,7 +55,8 @@ describe("公开路径白名单", () => {
     test("模型介绍页挂在登录门之外，且只在托管构建里注册", () => {
         const router = read("src/router.tsx");
         expect(router).toContain("function modelDocRoutes()");
-        expect(router).toContain("if (!__BEEFTV_HOSTED_AUTH__) return [];");
+        expect(router).toContain("LazyHostedShowcaseListPage");
+        expect(router).toContain("if (!ModelShowcaseListPage || !ModelShowcaseDetailPage) return [];");
         // 详情必须是通配：模型标识自带斜杠，路径参数在不同代理上解不出同一个值。
         expect(router).toContain('path: "/models/*"');
         expect(router.indexOf("...modelDocRoutes(),")).toBeLessThan(router.indexOf("<WorkspaceLayout />"));

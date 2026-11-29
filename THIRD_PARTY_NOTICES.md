@@ -4,8 +4,8 @@ This file records direct dependencies and bundled third-party assets in the
 BeefTV public source snapshot. Transitive dependency notices remain available
 in the dependency packages installed from `bun.lock` and `backend/go.sum`.
 
-BeefTV's MIT license applies only to BeefTV-authored material. Each component
-below remains subject to its own license.
+BeefTV's AGPL-3.0-or-later license applies only to BeefTV-authored material.
+Each component below remains subject to its own license.
 
 ## Frontend runtime dependencies
 
@@ -29,8 +29,8 @@ licenses are MIT or Apache-2.0 and can be inspected after `bun install`.
 available from <https://github.com/ffmpegwasm/ffmpeg.wasm> and its package
 metadata identifies the exact version. Builds that bundle this core must
 preserve the GPL notice and satisfy the GPL source-distribution requirements.
-The MIT license at the repository root does not override this component's GPL
-terms.
+The AGPL-3.0 license at the repository root does not override this component's
+GPL terms.
 
 ## Go runtime dependencies
 
@@ -64,11 +64,11 @@ license links are preserved in `web/public/welcome/credits.html`.
 
 BeefTV logos, workspace screenshots, folder covers, lighting thumbnails, and
 short-drama style thumbnails in `web/public` are project-maintained interface
-assets distributed with BeefTV under the repository MIT license. They are not
+assets distributed with BeefTV under the repository AGPL-3.0 license. They are not
 representations of output quality from any model provider.
 
 `docs/public/images/canvas-version-history.png` is a BeefTV documentation
-screenshot distributed under the repository MIT license.
+screenshot distributed under the repository AGPL-3.0 license.
 
 ## Protocol packages and trademarks
 

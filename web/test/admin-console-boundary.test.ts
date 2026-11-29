@@ -23,10 +23,12 @@ describe("admin console boundary", () => {
 
     test("路由只在构建期开关打开时引用运营后台", () => {
         const router = readFileSync(resolve(root, "src/router.tsx"), "utf8");
-        expect(router).toContain("__BEEFTV_HOSTED_AUTH__");
-        // 动态 import 必须写在开关后面：本地/桌面构建里它要能被摇树删掉。
-        expect(router).toContain('import("@/features/admin-console")');
-        expect(router.indexOf("__BEEFTV_HOSTED_AUTH__")).toBeLessThan(router.indexOf('import("@/features/admin-console")'));
+        // 路由只拿加载器导出的组件：后台目录被公开导出删掉后，组件为 null，路由不注册。
+        expect(router).toContain("LazyHostedAdminConsole");
+        expect(router).toContain("LazyHostedRequireAdmin");
+        expect(router).not.toContain("@/features/admin-console");
+        const loader = readFileSync(resolve(root, "src/lib/hosted-module-loader.ts"), "utf8");
+        expect(loader).toContain('import.meta.glob("../features/admin-console/index.ts")');
     });
 
     test("侧边栏入口要求管理员角色，且不直接引用后台模块", () => {
@@ -48,7 +50,9 @@ describe("admin console boundary", () => {
         expect(gate).toContain("__BEEFTV_HOSTED_AUTH__");
         const settings = readFileSync(resolve(root, "src/pages/settings/index.tsx"), "utf8");
         // 设置页同样不能只看功能开关：托管产物只有"模型由平台提供"的说明页。
-        expect(settings).toContain("__BEEFTV_HOSTED_AUTH__ || !customChannelsEnabled");
+        expect(settings).toContain("LazyHostedAccountCenter");
+        expect(settings).not.toContain("./hosted-account-center");
+        expect(settings).toContain("if (HostedAccountCenter)");
     });
 
     test("模型编辑弹窗打开时回填表单，避免必填项为空导致无法保存", () => {

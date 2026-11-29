@@ -1,8 +1,9 @@
 BeefTV
 Copyright (C) 2026 BeefTV contributors
 
-BeefTV is distributed under the MIT License. The complete license text is
-provided in LICENSE.
+BeefTV is distributed under the GNU Affero General Public License, version 3
+or (at your option) any later version. The complete license text is provided
+in LICENSE.
 
 Project scope
 -------------
@@ -28,7 +29,8 @@ The upstream project is maintained under the basketikun account. Upstream
 authors and contributors retain copyright in their respective contributions.
 The upstream project was relicensed to MIT in commit
 890ba95858bbb13496d23978003716656109abb2. Its copyright and permission notice
-are preserved in LICENSE.
+are preserved verbatim in LICENSES/Infinite-Canvas-MIT.txt, as the MIT license
+requires for derived material.
 
 BeefTV changes
 --------------

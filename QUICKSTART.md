@@ -1,4 +1,29 @@
-# BeefTV 本地桌面版快速开始
+# BeefTV 快速开始
+
+## 浏览器自托管（BYOK）
+
+无需登录、计费和平台账号。后端只做本地工作区与模型请求中转，模型渠道和 API Key 由使用者在浏览器里自行配置。
+
+```bash
+# 终端 1：后端
+cd backend
+CANVAS_BACKEND_DATA_DIR=../.local/project-workbench-debug go run ./cmd/selfhost
+
+# 终端 2：前端
+cd web
+bun install
+bun run dev
+```
+
+打开 `http://localhost:3000`，点模型选择器上的「连接模型」，填写 Base URL 与 API Key，拉取模型后即可开始生成。
+
+也可以用 Docker 一次拉起前后端：
+
+```bash
+docker compose up --build
+```
+
+## 桌面版
 
 BeefTV 桌面版是无需登录的本地优先工作区。项目、画布、素材、任务记录和模型配置默认保存在本机；只有执行生成时，才会按你配置的渠道请求外部模型服务。
 

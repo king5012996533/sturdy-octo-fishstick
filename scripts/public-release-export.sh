@@ -27,6 +27,11 @@ for required_file in README.md LICENSE NOTICE backend/go.mod web/package.json; d
     fi
 done
 
+if ! command -v rsync >/dev/null 2>&1; then
+    echo "rsync is required to build the public snapshot (brew install rsync / apt-get install rsync)" >&2
+    exit 69
+fi
+
 mkdir -p "$destination_directory"
 
 rsync -a \
@@ -34,6 +39,7 @@ rsync -a \
     --exclude='.worktrees/' \
     --exclude='.playwright-mcp/' \
     --exclude='.superpowers/' \
+    --exclude='.local/' \
     --exclude='.DS_Store' \
     --exclude='.env' \
     --exclude='.env.*' \
@@ -44,6 +50,25 @@ rsync -a \
     --exclude='backend/data/' \
     --exclude='backend/.local/' \
     --exclude='backend/server' \
+    --exclude='backend/mcp' \
+    --exclude='backend/cmd/server/' \
+    --exclude='backend/internal/auth/' \
+    --exclude='backend/internal/hosted/' \
+    --exclude='backend/internal/app/*_price_tier_test.go' \
+    --exclude='web/src/features/hosted-auth/' \
+    --exclude='web/src/features/admin-console/' \
+    --exclude='web/src/features/model-showcase/' \
+    --exclude='web/src/pages/wallet/' \
+    --exclude='web/src/pages/support/' \
+    --exclude='web/src/pages/settings/account-*' \
+    --exclude='web/src/pages/settings/hosted-account-center.tsx' \
+    --exclude='web/test/admin-*' \
+    --exclude='web/test/account-avatar-upload.test.ts' \
+    --exclude='web/test/account-center.test.ts' \
+    --exclude='web/test/billing-wiring.test.ts' \
+    --exclude='web/test/hosted-*' \
+    --exclude='web/test/model-showcase.test.ts' \
+    --exclude='web/test/wallet-page.test.ts' \
     --exclude='backend/cmd/desktop/build/' \
     --include='backend/cmd/desktop/frontend/dist/' \
     --include='backend/cmd/desktop/frontend/dist/.gitkeep' \
@@ -53,6 +78,7 @@ rsync -a \
     --exclude='backend/frontend/dist/' \
     --exclude='web/node_modules/' \
     --exclude='web/dist/' \
+    --exclude='*.tsbuildinfo' \
     --exclude='web/.playwright/' \
     --exclude='web/.libtv-*' \
     --exclude='web/.round-*' \
@@ -78,12 +104,31 @@ rsync -a \
     --exclude='web/scripts/*smoke*' \
     --exclude='web/scripts/*persistent-playwright*' \
     --exclude='docs/public-release/internal-backup-manifest.md' \
+    --exclude='docs/credits-billing.md' \
+    --exclude='docs/wallet-design-spec.md' \
+    --exclude='docs/hosted-auth.md' \
+    --exclude='docs/hosted-deployment.md' \
+    --exclude='docs/channel-failover.md' \
+    --exclude='scripts/seed-*.py' \
+    --exclude='scripts/test_seed_*.py' \
+    --exclude='scripts/pin-model-catalog.py' \
+    --exclude='scripts/test_pin_model_catalog.py' \
+    --exclude='scripts/publish-*.py' \
+    --exclude='scripts/test_publish_*.py' \
+    --exclude='scripts/model-showcase-copy.json' \
+    --exclude='docker-compose.server.yml' \
+    --exclude='docker-compose.deploy.yml' \
+    --exclude='docker-compose.build.yml' \
+    --exclude='web/public/welcome/credits.html' \
     --exclude='docs/superpowers/' \
     --exclude='docs/audits/' \
     --exclude='docs/plans/' \
     --exclude='docs/visual-regression/' \
     --exclude='plugin-packages/*.beeftv-plugin' \
     --exclude='plugin-packages/official-payment-*' \
+    --exclude='.github/workflows/publish-images.yml' \
+    --exclude='.github/workflows/public-release-guard.yml' \
+    --exclude='.github/workflows/release-desktop.yml' \
     --exclude='*.db' \
     --exclude='*.db-*' \
     --exclude='*.sqlite' \

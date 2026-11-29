@@ -91,6 +91,7 @@ describe("public release boundary", () => {
         fixtureFile(source, "LICENSE", "MIT\n");
         fixtureFile(source, "NOTICE", "Third-party notices\n");
         fixtureFile(source, "backend/go.mod", "module example.invalid/beeftv/backend\n");
+        fixtureFile(source, "backend/cmd/selfhost/main.go", "package main\n");
         fixtureFile(source, "web/package.json", '{"name":"beeftv"}\n');
 
         expect(spawnSync("sh", [exportScript, source, destination]).status).toBe(0);

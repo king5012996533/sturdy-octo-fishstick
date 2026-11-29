@@ -15,13 +15,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # 公开快照里会剔除内部发行脚本，此时这组检查没有可执行对象，明确跳过而不是空跑。
+      - name: Detect release maintenance scripts
+        id: release-scripts
+        run: |
+          if [ -f scripts/test_publish_desktop_r2.py ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "release maintenance scripts are not part of this snapshot; skipping"
+          fi
       - name: Test immutable publication and activation
+        if: steps.release-scripts.outputs.present == 'true'
         run: python3 -m unittest discover -s scripts -p 'test_publish_desktop_r2.py'
       - name: Test platform shelf convergence
+        if: steps.release-scripts.outputs.present == 'true'
         run: python3 -m unittest discover -s scripts -p 'test_pin_model_catalog.py'
       - name: Test H3 model card seeding
+        if: steps.release-scripts.outputs.present == 'true'
         run: python3 -m unittest discover -s scripts -p 'test_seed_minimax_h3.py'
       - name: Test fal image model seeding
+        if: steps.release-scripts.outputs.present == 'true'
         run: python3 -m unittest discover -s scripts -p 'test_seed_fal_image_models.py'
 
   backend:
@@ -73,10 +87,18 @@ jobs:
           fi
       - name: Install dependencies
         run: bun install --frozen-lockfile
+      # 公开快照导出脚本依赖 rsync，最小化 runner 镜像不一定预装。
+      - name: Install release snapshot tooling
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rsync
       - name: Check formatting
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
+          # 新仓库的首次推送没有可比基线（before 全 0），此时不应把整棵树当成“改动文件”。
+          if ! git rev-parse --verify --quiet "$BASE_SHA^{commit}" >/dev/null; then
+            echo "No base commit for $BASE_SHA; skipping changed-file formatting gate."
+            exit 0
+          fi
           changed_files=()
           repo_prefix="$(git rev-parse --show-prefix)"
           while IFS= read -r -d '' file; do

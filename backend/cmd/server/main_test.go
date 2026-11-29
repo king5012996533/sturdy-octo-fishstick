@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"infinite-canvas/backend/internal/httpcors"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -44,23 +46,23 @@ func TestAllowedOriginUsesForwardedHost(t *testing.T) {
 }
 
 func TestParseCORSPolicyNormalizesConfiguredOrigins(t *testing.T) {
-	policy, err := parseCORSPolicy(" https://Canvas.example.com/ , http://localhost:3000 ")
+	policy, err := httpcors.ParsePolicy(" https://Canvas.example.com/ , http://localhost:3000 ")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := policy.origins["https://canvas.example.com"]; !ok {
+	if !policy.HasOrigin("https://canvas.example.com") {
 		t.Fatal("configured origin was not normalized")
 	}
-	if _, ok := policy.origins["http://localhost:3000"]; !ok {
+	if !policy.HasOrigin("http://localhost:3000") {
 		t.Fatal("configured port was not preserved")
 	}
 }
 
 func TestParseCORSPolicyRejectsNonOriginValue(t *testing.T) {
-	if _, err := parseCORSPolicy("https://example.com/app"); err == nil {
+	if _, err := httpcors.ParsePolicy("https://example.com/app"); err == nil {
 		t.Fatal("path-bearing CORS value should be rejected")
 	}
-	if _, err := parseCORSPolicy("ftp://example.com"); err == nil {
+	if _, err := httpcors.ParsePolicy("ftp://example.com"); err == nil {
 		t.Fatal("non-HTTP CORS value should be rejected")
 	}
 }

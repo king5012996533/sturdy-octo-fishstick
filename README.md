@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License: MIT">
+  <img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="License: AGPL-3.0-or-later">
   <img src="https://img.shields.io/badge/Go-1.25-00ADD8.svg" alt="Go">
   <img src="https://img.shields.io/badge/React-19-61DAFB.svg" alt="React">
   <img src="https://img.shields.io/badge/Wails-desktop-1F2937.svg" alt="Wails">
@@ -97,7 +97,7 @@ flowchart LR
 
 | 目录 | 职责 |
 | --- | --- |
-| `cmd/` | 可执行入口（`desktop`、`server`）、迁移与启动配置 |
+| `cmd/` | 可执行入口（`desktop` 桌面壳、`selfhost` 浏览器自托管）、迁移与启动配置 |
 | `internal/handler/` | HTTP 入参、本地 workspace context、调用领域端口与统一响应 |
 | `internal/bootstrap/` · `localapp/` | 本地组合根与窄端口；启动层不重新暴露巨型 `app` 方法集 |
 | `internal/app/` | 跨域编排；Provider、Protocol、自定义渠道与插件是必须保留的本地扩展能力 |
@@ -105,7 +105,7 @@ flowchart LR
 | `internal/provider/` · `protocol/` · `outbound/` | 模型供应商能力、协议实现与外部出站 |
 | `internal/repository/` · `model/` · `database/` | GORM 查询持久化、结构枚举、连接与迁移 |
 
-技术栈：Go 1.25 · Gin · GORM · SQLite（主线） / PostgreSQL（生产 Compose）。
+技术栈：Go 1.25 · Gin · GORM · SQLite（默认）。
 
 ### 文档 `docs/`
 
@@ -116,7 +116,7 @@ Next.js + Fumadocs + MDX，内容在 `docs/content/docs/`。专题文档（功�
 | 层 | 选型 |
 | --- | --- |
 | 前端 | React 19 · TypeScript · Vite · React Router · Ant Design · Tailwind · Zustand · TanStack Query |
-| 后端 | Go 1.25 · Gin · GORM · SQLite（本地）/ PostgreSQL（生产） · Redis（生产缓存） |
+| 后端 | Go 1.25 · Gin · GORM · SQLite（默认） |
 | 桌面 | Wails（React UI + Go 服务打包为单应用） |
 | 文档 | Next.js · Fumadocs · MDX |
 | 部署 | Docker Compose · Nginx |
@@ -126,12 +126,12 @@ Next.js + Fumadocs + MDX，内容在 `docs/content/docs/`。专题文档（功�
 ### 宿主机开发
 
 ```bash
-git clone https://github.com/glanderness/Kinotv.git
-cd Kinotv
+git clone https://github.com/qing22-commits/kinotv.git
+cd kinotv
 
 # 后端（终端 1）
 cd backend
-CANVAS_BACKEND_DATA_DIR=../.local/project-workbench-debug go run ./cmd/server
+CANVAS_BACKEND_DATA_DIR=../.local/project-workbench-debug go run ./cmd/selfhost
 
 # 前端（终端 2）
 cd web
@@ -139,7 +139,9 @@ bun install
 bun run dev
 ```
 
-> 后端开发必须使用 Git 忽略的 `.local/project-workbench-debug` 作为数据目录，不要把 `backend/data` 当作开发账号数据库。前端统一用 Bun + Vite，不要用 pnpm/npm 覆盖同一套 `node_modules`。
+浏览器版是 BYOK：不需要登录、计费或任何平台账号。打开 `http://localhost:3000` 后，点模型选择器上的「连接模型」（或进入「设置 → 个人渠道」），填写模型服务的 Base URL 与 API Key，拉取模型后即可生成。
+
+> 后端开发必须使用 Git 忽略的 `.local/project-workbench-debug` 作为数据目录，不要把 `backend/data` 当作开发数据目录。前端统一用 Bun + Vite，不要用 pnpm/npm 覆盖同一套 `node_modules`。
 
 ### Docker 开发
 
@@ -153,14 +155,11 @@ docker compose -f docker-compose.dev.yml up
 
 | Compose 文件 | 用途 |
 | --- | --- |
-| `docker-compose.yml` | 默认编排 |
+| `docker-compose.yml` | 默认编排（SQLite + BYOK，开箱即用） |
 | `docker-compose.dev.yml` | 开发热更新 |
 | `docker-compose.local.yml` | 本地源码构建运行 |
-| `docker-compose.deploy.yml` | 生产部署（PostgreSQL、Redis、backend、web） |
-| `docker-compose.build.yml` | 叠加于 deploy，源码构建镜像 |
-| `docker-compose.server.yml` | 服务器编排 |
 
-生产部署公网只暴露 web 的 `3000`，backend `8080` 留在 Compose 网络内。完整部署说明见[部署文档](docs/content/docs/deploy/).
+公网只暴露 web 的 `3000`，backend `8080` 留在 Compose 网络内。自托管不需要配置 `CANVAS_HOSTED_AUTH`。
 
 ## API 与集成
 
@@ -181,10 +180,10 @@ docker compose -f docker-compose.dev.yml up
 
 要点摘录，完整见 [`SECURITY.md`](SECURITY.md)：
 
-- 所有对象读/写/删在 service 校验当前用户与资源归属；管理员权限在 service 校验，不依赖前端隐藏按钮。
+- 所有对象读/写/删在 service 校验资源归属，不依赖前端隐藏按钮。
 - 默认拒绝本机、私网与链路本地上游；可信开发主机只能通过 `CANVAS_ALLOWED_PRIVATE_UPSTREAM_HOSTS` 精确放行，不设“允许全部私网”绕过 SSRF 防护。
 - 用户 API Key 保存在浏览器本地，只在可信部署和 HTTPS 下提交给自部署后端；日志、错误上报、URL、localStorage 与持久任务正文不写入敏感信息。
-- 生产必须配置 `CANVAS_CORS_ORIGINS`、保持 HTTPS、限制数据目录与 `.settings-key` 权限，默认关闭公开注册。
+- 公网部署必须配置 `CANVAS_CORS_ORIGINS`、保持 HTTPS，并限制数据目录与 `.settings-key` 权限。
 
 ## 项目状态
 

@@ -9,8 +9,10 @@ import type { AssetLibraryPickerItem } from "@/components/assets/asset-library-p
 import { generationErrorCode, generationErrorMessage } from "@/lib/generation-error";
 import { creationResultAssetIds } from "@/lib/canvas/canvas-asset-handoff";
 import { getActiveUserScope } from "@/lib/user-scope";
+import { LazyHostedAuthTopbarAccount } from "@/lib/hosted-module-loader";
 import { continueCreationConversationOnCanvas } from "@/services/creation-canvas-conversation";
 import { isLocalWorkspaceMode } from "@/services/workspace-mode";
+import { navigateToSettings } from "@/lib/settings-navigation";
 import { useExternalAssetSources } from "@/hooks/use-external-asset-sources";
 import { useTaskChargeQuote } from "@/hooks/use-task-charge-quote";
 import { modelCapabilityConfigFor, normalizeImageValue, normalizeVideoValue, videoDurationAllowed, videoDurationOptions } from "@/lib/model-capabilities";
@@ -73,9 +75,7 @@ import { createDemoConversation } from "./creation-demo-data";
 const AssetLibraryPickerModal = lazy(() => import("@/components/assets/asset-library-picker-modal").then((module) => ({ default: module.AssetLibraryPickerModal })));
 
 // 只有托管登录才有账户概念，本地工作区不渲染这枚入口。
-const HostedAuthTopbarAccount = __BEEFTV_HOSTED_AUTH__
-    ? lazy(() => import("@/features/hosted-auth").then((module) => ({ default: module.HostedAuthTopbarAccount })))
-    : null;
+const HostedAuthTopbarAccount = LazyHostedAuthTopbarAccount;
 const loadCreationRuntime = () => import("./creation-runtime");
 type CreationRuntime = Awaited<ReturnType<typeof loadCreationRuntime>>;
 
@@ -1165,6 +1165,7 @@ export default function CreatePage() {
         videoProfile,
         config,
         onModelChange: (value: string) => updateConfig(mode === "text" ? "textModel" : mode === "image" ? "imageModel" : "videoModel", value),
+        onMissingConfig: () => navigateToSettings({ continueCreation: true }),
         ratio,
         setRatio: setComposerRatio,
         seconds,
@@ -1255,6 +1256,16 @@ export default function CreatePage() {
                                         </>
                                     ) : (
                                         <div className="creation-empty-composer">
+                                            {isLocalWorkspaceMode() && config.models.length === 0 ? (
+                                                <button
+                                                    type="button"
+                                                    className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-amber-300/10 px-4 py-2 text-sm font-medium text-amber-100 transition hover:bg-amber-300/15"
+                                                    onClick={() => navigateToSettings({ continueCreation: true })}
+                                                >
+                                                    <Sparkles className="size-4" aria-hidden="true" />
+                                                    <span>先连接一个模型：填好 Base URL 与 API Key 后即可生成</span>
+                                                </button>
+                                            ) : null}
                                             {inspirationNotice ? (
                                                 <p className="creation-recipe-note" role="status">
                                                     <Sparkles aria-hidden="true" />

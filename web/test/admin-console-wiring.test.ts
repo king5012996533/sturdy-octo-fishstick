@@ -53,15 +53,16 @@ describe("运营后台分区接线", () => {
 
         const consoleSrc = read("src/features/admin-console/admin-console.tsx");
         const order = [...consoleSrc.matchAll(/key: "([a-z-]+)"/g)].map((match) => match[1]);
-        expect(order.length).toBe(24);
+        expect(order.length).toBe(25);
         // 常用的模型/计费入口排在最前，否则默认视口下根本看不到。
-        expect(order.slice(0, 4)).toEqual(["dashboard", "vendors", "channels", "pricing"]);
+        expect(order.slice(0, 5)).toEqual(["dashboard", "vendors", "channels", "channel-health", "pricing"]);
     });
 
     test("用户端「帮助与反馈」只在托管形态注册，入口收在账户菜单里", () => {
         const router = read("src/router.tsx");
-        expect(router).toContain('import("@/pages/support")');
-        expect(router).toMatch(/__BEEFTV_HOSTED_AUTH__ \? \[\{ path: "\/support"/);
+        expect(router).toContain("LazyHostedSupportPage");
+        expect(router).toContain("function hostedUserRoutes()");
+        expect(router).not.toContain("@/pages/support");
 
         // 侧栏只留创作路径上的入口，"我的账号相关的"都收进账户菜单。
         const sidebar = read("src/components/layout/workspace-sidebar-nav.tsx");

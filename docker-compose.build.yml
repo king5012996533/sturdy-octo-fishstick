@@ -6,9 +6,12 @@ services:
       dockerfile: backend/Dockerfile
       args:
         GOPROXY: ${GOPROXY:-https://proxy.golang.org,direct}
+        BUILD_TARGET: ./cmd/server
 
   web:
     image: beeftv-web:server
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        HOSTED_AUTH: "1"

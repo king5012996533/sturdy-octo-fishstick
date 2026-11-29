@@ -2,13 +2,20 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, Outlet, useLocation, useParams } from "react-router";
 
 import { FullScreenLoader, WorkspaceRouteLoader } from "@/components/ui/aceternity/full-screen-loader";
+import {
+    LazyHostedAdminConsole,
+    LazyHostedRequireAdmin,
+    LazyHostedShowcaseDetailPage,
+    LazyHostedShowcaseListPage,
+    LazyHostedSupportPage,
+    LazyHostedWalletPage,
+} from "@/lib/hosted-module-loader";
 import { loadAssetsPage, loadCanvasPage, loadCanvasProjectPage, loadCreatePage, loadProjectDetailPage } from "@/lib/workspace-route-modules";
 import { CanvasRefreshShell } from "@/pages/canvas/canvas-refresh-shell";
 import RouteErrorPage from "@/pages/route-error";
 import { isLocalWorkspaceMode } from "@/services/workspace-mode";
 
 const AssetsPage = lazy(loadAssetsPage);
-const WalletPage = lazy(() => import("@/pages/wallet").then((module) => ({ default: module.WalletPage })));
 const CanvasPage = lazy(loadCanvasPage);
 const CanvasProjectPage = lazy(loadCanvasProjectPage);
 const CreatePage = lazy(loadCreatePage);
@@ -17,7 +24,6 @@ const PluginsPage = lazy(() => import("@/pages/plugins"));
 const EagleLibraryPage = lazy(() => import("@/pages/plugins/eagle"));
 const ProjectDetailPage = lazy(loadProjectDetailPage);
 const SettingsPage = lazy(() => import("@/pages/settings"));
-const SupportPage = lazy(() => import("@/pages/support").then((module) => ({ default: module.SupportPage })));
 const TestVoiceRecording = lazy(() => import("@/pages/test-voice-recording"));
 const UserLayout = lazy(() => import("@/layouts/user-layout"));
 const RequireFeature = lazy(() => import("@/components/workspace/require-feature").then((module) => ({ default: module.RequireFeature })));
@@ -75,13 +81,14 @@ function devRoutes() {
 /**
  * 平台运营后台路由。
  *
- * 与 devRoutes/托管登录同一手法：常量在构建期被替换，本地/桌面构建返回空数组，
- * 函数体内的动态 import 变成死代码被摇树删除，运营后台不会进入本地产物。
+ * 组件由 `hosted-module-loader` 通过 `import.meta.glob` 取得：公开导出会物理删除
+ * 运营后台源码，glob 随之变成空对象，这里拿到 null 后直接不注册路由。
+ * 共享壳因此不需要为公开版保留一条指向不存在目录的分支。
  */
 function hostedAdminRoutes() {
-    if (!__BEEFTV_HOSTED_AUTH__) return [];
-    const AdminConsolePage = lazy(() => import("@/features/admin-console").then((module) => ({ default: module.AdminConsolePage })));
-    const RequireAdmin = lazy(() => import("@/features/admin-console/require-admin").then((module) => ({ default: module.RequireAdmin })));
+    const AdminConsolePage = LazyHostedAdminConsole;
+    const RequireAdmin = LazyHostedRequireAdmin;
+    if (!AdminConsolePage || !RequireAdmin) return [];
     return [
         {
             path: "/admin",
@@ -98,18 +105,39 @@ function hostedAdminRoutes() {
 }
 
 /**
+ * 托管用户的积分中心与工单页。
+ *
+ * 组件来自 `hosted-module-loader`：公开导出会物理删除 wallet/support 目录，
+ * 这里拿到 null 就不注册对应路由，避免导出包出现指向空模块的分支。
+ */
+function hostedUserRoutes() {
+    const WalletPage = LazyHostedWalletPage;
+    const SupportPage = LazyHostedSupportPage;
+    if (!WalletPage && !SupportPage) return [];
+    return [
+        // 积分中心是唯一的充值入口（余额、充值档位、订单、流水都来自托管路由组里的
+        // /api/finance/*）：本地/桌面构建没有这些接口，入口被摇树删除，避免必然 404。
+        ...(WalletPage ? [{ path: "/wallet", element: deferred(<WalletPage />) }] : []),
+        // 旧的订阅与充值页已下线，历史书签与外部跳转统一落到积分中心，不再 404。
+        ...(WalletPage ? [{ path: "/billing", element: <Navigate to="/wallet" replace /> }] : []),
+        // 帮助与反馈同积分中心：工单接口只注册在托管路由组里，本地/桌面构建没有后端。
+        ...(SupportPage ? [{ path: "/support", element: deferred(<SupportPage />) }] : []),
+    ];
+}
+
+/**
  * 模型介绍（公开页）路由。
  *
- * 与运营后台同一手法：常量在构建期替换，本地/桌面构建返回空数组，函数体内的动态 import
- * 变成死代码被摇树删除——本地形态根本没有 /api/public/models。
+ * 与运营后台同一手法：组件由 `hosted-module-loader` 取，公开导出删掉 model-showcase
+ * 目录后 glob 为空，这里不注册路由——本地形态根本没有 /api/public/models。
  *
  * 刻意挂在工作区路由组之外：这一页要给未登录访客与搜索引擎看，不能继承 WorkspaceLayout
  * 那套需要账号的外壳与顶栏。
  */
 function modelDocRoutes() {
-    if (!__BEEFTV_HOSTED_AUTH__) return [];
-    const ModelShowcaseListPage = lazy(() => import("@/features/model-showcase/model-showcase-list-page").then((module) => ({ default: module.ModelShowcaseListPage })));
-    const ModelShowcaseDetailPage = lazy(() => import("@/features/model-showcase/model-showcase-detail-page").then((module) => ({ default: module.ModelShowcaseDetailPage })));
+    const ModelShowcaseListPage = LazyHostedShowcaseListPage;
+    const ModelShowcaseDetailPage = LazyHostedShowcaseDetailPage;
+    if (!ModelShowcaseListPage || !ModelShowcaseDetailPage) return [];
     const fallback = <FullScreenLoader label="正在打开模型介绍" detail="准备模型信息" />;
     return [
         {
@@ -152,13 +180,7 @@ export const router = createBrowserRouter([
                 element: <Navigate to="/" replace />,
             },
             { path: "/assets", element: deferred(<AssetsPage />) },
-            // 积分中心是唯一的充值入口（余额、充值档位、订单、流水都来自托管路由组里的
-            // /api/finance/*）：本地/桌面构建没有这些接口，入口被摇树删除，避免必然 404。
-            ...(__BEEFTV_HOSTED_AUTH__ ? [{ path: "/wallet", element: deferred(<WalletPage />) }] : []),
-            // 旧的订阅与充值页已下线，历史书签与外部跳转统一落到积分中心，不再 404。
-            ...(__BEEFTV_HOSTED_AUTH__ ? [{ path: "/billing", element: <Navigate to="/wallet" replace /> }] : []),
-            // 帮助与反馈同积分中心：工单接口只注册在托管路由组里，本地/桌面构建没有后端。
-            ...(__BEEFTV_HOSTED_AUTH__ ? [{ path: "/support", element: deferred(<SupportPage />) }] : []),
+            ...hostedUserRoutes(),
             { path: "/skills", element: <Navigate to="/" replace /> },
             { path: "/skill", element: <Navigate to="/" replace /> },
             { path: "/skills/reference", element: <Navigate to="/" replace /> },

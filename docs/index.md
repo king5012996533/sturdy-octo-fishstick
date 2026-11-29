@@ -17,19 +17,10 @@ BeefTV 是一个本地优先、轻量、AI Native 的视频工作台。本页只
 - [模型配置持久化](local-model-config-persistence.md)
 - [模型服务商验证](model-provider-validation.md)
 
-## 服务端部署
+## 自托管
 
-- [托管登录（SaaS 账号体系）](hosted-auth.md)
-- [KinoTV 服务端部署](hosted-deployment.md)
-
-## 商业化
-
-- [积分与计费](credits-billing.md)
-- [积分中心设计规范](wallet-design-spec.md)
-
-## 运行与可靠性
-
-- [同名渠道兜底](channel-failover.md)
+- [浏览器版快速开始](../README.md#快速开始)
+- [HTTP API](content/docs/backend/http-api.mdx)
 
 ## 开发参考
 

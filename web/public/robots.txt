@@ -8,4 +8,5 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 
-Sitemap: https://kinotv.xingtudesign.com/sitemap.xml
+# Sitemap 由 scripts/prerender-seo.mjs 按部署域名追加到产物里：
+# 源码不写死域名，开源版与自托管部署共用同一份。

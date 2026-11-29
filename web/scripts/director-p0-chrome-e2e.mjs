@@ -110,6 +110,12 @@ async function launchApiFixture() {
             response.end(JSON.stringify({ code: 0, data: { items: [], total: 0 } }));
             return;
         }
+        // 应用启动即拉取品牌外观；缺这条 fixture 会以 404 命中“任何 4xx 都算失败”的规则。
+        if (request.method === "GET" && url.pathname === "/api/public/appearance") {
+            response.writeHead(200, { "Content-Type": "application/json" });
+            response.end(JSON.stringify({ code: 0, data: { appearance: { configured: false, brandName: "KinoTV", brandSlug: "kinotv", skinId: "classic" } } }));
+            return;
+        }
         response.writeHead(404, { "Content-Type": "application/json" });
         response.end(JSON.stringify({ code: 404, message: "fixture route not found" }));
     });

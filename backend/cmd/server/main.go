@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"net/http"
-	"net/url"
 	"os"
 	"os/signal"
 	"strconv"
@@ -16,6 +14,7 @@ import (
 
 	"infinite-canvas/backend/internal/bootstrap"
 	"infinite-canvas/backend/internal/hosted"
+	"infinite-canvas/backend/internal/httpcors"
 
 	"github.com/gin-gonic/gin"
 )
@@ -34,7 +33,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	corsMiddleware, err := cors()
+	corsMiddleware, err := httpcors.Middleware()
 	if err != nil {
 		return err
 	}
@@ -165,113 +164,9 @@ func envDuration(key string, fallback time.Duration) (time.Duration, error) {
 	return parsed, nil
 }
 
-const corsAllowedHeaders = "Accept, Content-Type, Authorization, X-Requested-With, X-Canvas-Scene, X-Idempotency-Key, X-Canvas-Trace-ID, X-Canvas-Upstream-URL, X-Canvas-Upstream-Format, X-Canvas-Upstream-Base-URL"
-
-const corsAllowedMethods = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
-
-type corsPolicy struct {
-	origins  map[string]struct{}
-	allowAny bool
-}
-
-func cors() (gin.HandlerFunc, error) {
-	policy, err := parseCORSPolicy(os.Getenv("CANVAS_CORS_ORIGINS"))
-	if err != nil {
-		return nil, err
-	}
-	return func(c *gin.Context) {
-		origin := strings.TrimSpace(c.GetHeader("Origin"))
-		if origin != "" && !allowedOriginWithPolicy(c, origin, policy) {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"code": http.StatusForbidden, "data": nil, "msg": "不允许的跨域来源"})
-			return
-		}
-		if origin != "" {
-			c.Header("Access-Control-Allow-Origin", origin)
-			c.Header("Access-Control-Allow-Credentials", "true")
-			c.Header("Vary", "Origin, Access-Control-Request-Method, Access-Control-Request-Headers")
-		}
-		c.Header("Access-Control-Allow-Headers", corsAllowedHeaders)
-		c.Header("Access-Control-Expose-Headers", "X-Request-ID, X-Canvas-Trace-ID, X-Diagnostic-Bundle-ID, X-Diagnostic-Schema-Version")
-		c.Header("Access-Control-Allow-Methods", corsAllowedMethods)
-		c.Header("Access-Control-Max-Age", "86400")
-		if c.Request.Method == "OPTIONS" {
-			c.AbortWithStatus(204)
-			return
-		}
-		c.Next()
-	}, nil
-}
-
+// allowedOrigin 保留给本入口的测试使用，策略本体在 internal/httpcors。
 func allowedOrigin(c *gin.Context, origin string) bool {
-	policy, err := parseCORSPolicy(os.Getenv("CANVAS_CORS_ORIGINS"))
-	if err != nil {
-		return false
-	}
-	return allowedOriginWithPolicy(c, origin, policy)
-}
-
-func parseCORSPolicy(raw string) (corsPolicy, error) {
-	policy := corsPolicy{origins: make(map[string]struct{})}
-	for _, value := range strings.Split(raw, ",") {
-		value = strings.TrimSpace(value)
-		if value == "" {
-			continue
-		}
-		if value == "*" {
-			policy.allowAny = true
-			continue
-		}
-		normalized, err := normalizeCORSOrigin(value)
-		if err != nil {
-			return corsPolicy{}, fmt.Errorf("CANVAS_CORS_ORIGINS contains invalid origin %q: %w", value, err)
-		}
-		policy.origins[normalized] = struct{}{}
-	}
-	return policy, nil
-}
-
-func normalizeCORSOrigin(raw string) (string, error) {
-	value := strings.TrimSpace(raw)
-	if value == "" {
-		return "", fmt.Errorf("origin is empty")
-	}
-	parsed, err := url.Parse(value)
-	if err != nil || parsed.Host == "" || parsed.User != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") {
-		return "", fmt.Errorf("origin must be an http or https origin")
-	}
-	if parsed.Path != "" && parsed.Path != "/" || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return "", fmt.Errorf("origin must not contain a path, query, or fragment")
-	}
-	return strings.ToLower(parsed.Scheme) + "://" + strings.ToLower(parsed.Host), nil
-}
-
-func allowedOriginWithPolicy(c *gin.Context, origin string, policy corsPolicy) bool {
-	normalizedOrigin, err := normalizeCORSOrigin(origin)
-	if err != nil {
-		return false
-	}
-	parsed, err := url.Parse(normalizedOrigin)
-	if err != nil {
-		return false
-	}
-	requestHost := c.Request.Host
-	if forwardedHost := strings.TrimSpace(c.GetHeader("X-Forwarded-Host")); forwardedHost != "" {
-		requestHost = strings.TrimSpace(strings.Split(forwardedHost, ",")[0])
-	}
-	if strings.EqualFold(parsed.Host, strings.TrimSpace(requestHost)) {
-		return true
-	}
-	if policy.allowAny {
-		return true
-	}
-	if _, ok := policy.origins[normalizedOrigin]; ok {
-		return true
-	}
-	if len(policy.origins) > 0 {
-		return false
-	}
-	host := strings.ToLower(parsed.Hostname())
-	return (host == "localhost" || host == "127.0.0.1" || host == "::1") && (parsed.Scheme == "http" || parsed.Scheme == "https")
+	return httpcors.AllowedFromEnv(c.Request, origin)
 }
 
 // hostedFactory 按显式开关装配托管能力。

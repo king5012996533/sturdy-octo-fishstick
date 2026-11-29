@@ -27,10 +27,32 @@ for required_file in README.md LICENSE NOTICE backend/go.mod web/package.json; d
     fi
 done
 
+for required_directory in backend/cmd/selfhost; do
+    if [ ! -d "$root/$required_directory" ]; then
+        echo "missing required public-release directory: $required_directory" >&2
+        failed=1
+    fi
+done
+
 find "$root" -mindepth 1 \( -path "$root/.git" -o -path "$root/.git/*" \) -prune -o -print | while IFS= read -r path; do
     relative=${path#"$root"/}
     case "/$relative/" in
         */.worktrees/*|*/.playwright-mcp/*|*/web/.playwright/*|*/artifacts/*|*/test-evidence/*|*/data/*|*/backend/data/*|*/backend/cmd/desktop/build/*)
+            printf '%s\n' "$relative"
+            ;;
+        */backend/cmd/server/*|*/backend/internal/auth/*|*/backend/internal/hosted/*)
+            printf '%s\n' "$relative"
+            ;;
+        */web/src/features/hosted-auth/*|*/web/src/features/admin-console/*|*/web/src/features/model-showcase/*)
+            printf '%s\n' "$relative"
+            ;;
+        */web/src/pages/wallet/*|*/web/src/pages/support/*|*/web/src/pages/settings/account-*|*/web/src/pages/settings/hosted-account-center.tsx)
+            printf '%s\n' "$relative"
+            ;;
+        */docs/credits-billing.md|*/docs/wallet-design-spec.md|*/docs/hosted-auth.md|*/docs/hosted-deployment.md|*/docs/channel-failover.md|*/.github/workflows/public-release-guard.yml)
+            printf '%s\n' "$relative"
+            ;;
+        */web/public/welcome/credits.html|*/docker-compose.server.yml|*/docker-compose.deploy.yml|*/docker-compose.build.yml)
             printf '%s\n' "$relative"
             ;;
     esac
@@ -54,6 +76,9 @@ find "$root" \( -path "$root/.git" -o -path "$root/.git/*" \) -prune -o -type f 
         *.db|*.db-*|*.sqlite|*.sqlite3|*.log|*.app|*.dmg|*.p12|*.mobileprovision|*.pem|*.key)
             printf '%s\n' "$relative"
             ;;
+        seed-*.py|test_seed_*.py|pin-model-catalog.py|test_pin_model_catalog.py|publish-desktop-r2.py|publish-model-showcase.py|test_publish_*.py)
+            printf '%s\n' "$relative"
+            ;;
     esac
 done > "${TMPDIR:-/tmp}/beeftv-public-audit-files-$$"
 
@@ -74,6 +99,18 @@ if grep -RIEIl \
     done < "${TMPDIR:-/tmp}/beeftv-public-audit-secrets-$$"
 fi
 rm -f "${TMPDIR:-/tmp}/beeftv-public-audit-secrets-$$"
+
+if grep -RIEIl \
+    --exclude-dir='.git' \
+    --exclude='*.png' --exclude='*.jpg' --exclude='*.jpeg' --exclude='*.gif' \
+    --exclude='*.wasm' --exclude='*.mp4' \
+    '(^|[^A-Za-z0-9.-])(kinotv\.)?xingtudesign\.com' \
+    "$root" > "${TMPDIR:-/tmp}/beeftv-public-audit-domains-$$" 2>/dev/null; then
+    while IFS= read -r path; do
+        report_forbidden "internal domain: ${path#"$root"/}"
+    done < "${TMPDIR:-/tmp}/beeftv-public-audit-domains-$$"
+fi
+rm -f "${TMPDIR:-/tmp}/beeftv-public-audit-domains-$$"
 
 if grep -RIEIl \
     --exclude-dir='.git' \

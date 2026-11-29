@@ -23,8 +23,13 @@ describe("hosted auth boundary", () => {
 
     test("根组件只在构建期开关打开时引用登录门", () => {
         const providers = readFileSync(resolve(root, "src/components/layout/app-providers.tsx"), "utf8");
-        expect(providers).toContain("__BEEFTV_HOSTED_AUTH__");
-        expect(providers).toContain('import("@/features/hosted-auth")');
+        // 共享壳只认加载器导出的组件，不直接指向托管目录：公开导出会物理删除它。
+        expect(providers).toContain("LazyHostedAuthGate");
+        expect(providers).not.toContain("@/features/hosted-auth");
+        // 开关与 glob 收在加载器里：目录被删后 glob 为空，组件为 null，门直接透传。
+        const loader = readFileSync(resolve(root, "src/lib/hosted-module-loader.ts"), "utf8");
+        expect(loader).toContain("__BEEFTV_HOSTED_AUTH__");
+        expect(loader).toContain('import.meta.glob("../features/hosted-auth/index.ts")');
         // 门必须在工作区水合之前：本地水合在拿不到 bootstrap 时会回落成本地工作区。
         expect(providers.indexOf("<HostedAuthBoundary>")).toBeLessThan(providers.indexOf("<WorkspaceBootstrapHydrator>"));
     });
@@ -40,8 +45,8 @@ describe("hosted auth boundary", () => {
 
     test("侧边栏退出入口同样挂在构建期开关后面", () => {
         const sidebar = readFileSync(resolve(root, "src/components/layout/workspace-sidebar-nav.tsx"), "utf8");
-        expect(sidebar).toContain("__BEEFTV_HOSTED_AUTH__");
-        expect(sidebar).toContain('import("@/features/hosted-auth")');
+        expect(sidebar).toContain("LazyHostedAuthSidebarFooter");
+        expect(sidebar).not.toContain("@/features/hosted-auth");
         // 上游守卫断言本地导航没有退出登录项，这里不能把文案写回侧边栏文件。
         expect(sidebar).toContain("footer: []");
         // 文案只能由托管模块提供，侧边栏不得自己内联渲染这个入口。

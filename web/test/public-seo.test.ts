@@ -10,25 +10,21 @@ const root = resolve(import.meta.dir, "../..");
  * 只会安静地少掉收录，所以在测试里钉住。
  */
 describe("公开页的搜索引擎可见性", () => {
-    test("robots.txt 是真实文件，放行公开页并声明 sitemap", () => {
+    test("robots.txt 是真实文件并放行公开页", () => {
         const robots = readFileSync(resolve(root, "web/public/robots.txt"), "utf8");
 
         expect(robots).toContain("User-agent: *");
         expect(robots).toContain("Allow: /");
         expect(robots).toContain("Disallow: /api/");
-        const sitemap = robots.match(/Sitemap:\s*(\S+)/)?.[1];
-        expect(sitemap).toBeDefined();
-        expect(sitemap?.endsWith("/sitemap.xml")).toBe(true);
+        // 域名不能写进源码：开源版与私有部署共用这一份，写死就等于把线上域名带出去。
+        expect(robots).not.toMatch(/^Sitemap:\s*\S+/m);
     });
 
-    test("生成脚本与 robots.txt 指向同一个站点前缀", () => {
+    test("sitemap 由生成脚本按部署域名写入，与 sitemap.xml 同源", () => {
         const script = readFileSync(resolve(root, "web/scripts/prerender-seo.mjs"), "utf8");
-        const robots = readFileSync(resolve(root, "web/public/robots.txt"), "utf8");
-        const sitemap = robots.match(/Sitemap:\s*(\S+)\/sitemap\.xml/)?.[1];
 
-        expect(sitemap).toBeDefined();
-        // 脚本默认值写死在这里；两处不一致时，提交给搜索引擎的 sitemap 会指向另一个域名。
-        expect(script).toContain(`"${sitemap}"`);
+        expect(script).toContain("SEO_BASE_URL");
+        expect(script).toContain("Sitemap: ${baseURL}/sitemap.xml");
     });
 
     test("首页在静态 HTML 里就有标题与描述，不能停留在加载占位", () => {

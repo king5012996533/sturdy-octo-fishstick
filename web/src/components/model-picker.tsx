@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { Check, ChevronDown, ChevronLeft } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, Plus } from "lucide-react";
 import { Popover } from "antd";
 
 import { canvasThemes, type CanvasTheme } from "@/lib/canvas-theme";
@@ -84,7 +84,9 @@ export function ModelPicker({
         ? (creationVariant ? pickerModelDisplayName(config, current, showConfiguredModelName) : pickerModelOptionLabel(config, current, showConfiguredModelName))
         : options.length
           ? placeholder
-          : emptyModelLabel(config, capability);
+          : onMissingConfig
+            ? "连接模型"
+            : emptyModelLabel(config, capability);
     // 触发器与选项行都显示真实品牌图标：后台配置的 icon 优先，没配就按厂商兜底。
     const triggerLogo = pickerLogoIcon(config, current);
 
@@ -120,7 +122,12 @@ export function ModelPicker({
     }, [open]);
 
     const setPickerOpen = (nextOpen: boolean) => {
-        if (nextOpen && !options.length) onMissingConfig?.();
+        // 没有可用模型时，触发器就是"去配置"的入口：不再打开空菜单，也不让它
+        // 变成一个看起来能点、点了没反应的禁用按钮。
+        if (nextOpen && !options.length) {
+            onMissingConfig?.();
+            return;
+        }
         if (nextOpen) window.dispatchEvent(new CustomEvent("model-picker-open", { detail: pickerId }));
         if (nextOpen) {
             setPreviewedModel(current || options[0] || "");
@@ -285,11 +292,11 @@ export function ModelPicker({
                     ref={triggerRef}
                     type="button"
                     className={cn("canvas-composer-model-picker", fullWidth ? "w-full" : "min-w-36 max-w-full", className)}
-                    disabled={!options.length}
+                    disabled={!options.length && !onMissingConfig}
                     aria-haspopup="listbox"
                     aria-expanded={open}
                     aria-label={triggerLabel}
-                    title={current ? pickerModelOptionLabel(config, current, showConfiguredModelName) : placeholder}
+                    title={current ? pickerModelOptionLabel(config, current, showConfiguredModelName) : options.length ? placeholder : "配置模型渠道与 API Key 后即可选择模型"}
                     onKeyDown={handleTriggerKeyDown}
                 >
                     <span className="canvas-model-picker-label flex min-w-0 items-center gap-1.5">
@@ -300,7 +307,11 @@ export function ModelPicker({
                         ) : null}
                         <span className="min-w-0 flex-1 truncate">{triggerLabel}</span>
                     </span>
-                    <ChevronDown className={cn("canvas-model-picker-chevron", open && "is-open")} aria-hidden="true" />
+                    {!options.length && onMissingConfig ? (
+                        <Plus className="canvas-model-picker-chevron" aria-hidden="true" />
+                    ) : (
+                        <ChevronDown className={cn("canvas-model-picker-chevron", open && "is-open")} aria-hidden="true" />
+                    )}
                 </button>
             </Popover>
         </div>
@@ -310,7 +321,7 @@ export function ModelPicker({
 function emptyModelLabel(config: AiConfig, capability?: ModelCapability) {
     const label = capability === "image" ? "生图" : capability === "video" ? "视频" : capability === "text" ? "文本" : capability === "audio" ? "音频" : "";
     if (capability && config.models.length) return `暂无支持当前输入的${label}模型`;
-    return config.models.length ? `暂无匹配的${label}模型` : "当前没有可用模型，请联系管理员或检查模型配置";
+    return config.models.length ? `暂无匹配的${label}模型` : "还没有连接模型，配置 API Key 后即可生成";
 }
 
 function ModelLabel({

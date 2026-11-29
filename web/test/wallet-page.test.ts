@@ -25,7 +25,8 @@ describe("积分中心", () => {
         expect(sidebar).not.toContain("订阅与充值");
 
         const router = read("src/router.tsx");
-        expect(router).toContain('import("@/pages/wallet")');
+        expect(router).toContain("LazyHostedWalletPage");
+        expect(router).not.toContain("@/pages/wallet");
         expect(router).not.toContain('import("@/pages/billing")');
         // 旧链接保留一次重定向，既不 404 也不再渲染订阅页。
         expect(router).toContain('{ path: "/billing", element: <Navigate to="/wallet" replace /> }');

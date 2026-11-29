@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { lazy, Suspense, useLayoutEffect, useSyncExternalStore, type ComponentType } from "react";
+import { lazy, Suspense, useLayoutEffect, useSyncExternalStore } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { App, ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
@@ -7,6 +7,7 @@ import zhCN from "antd/locale/zh_CN";
 import { WorkspaceBootstrapHydrator } from "@/components/workspace/workspace-bootstrap-hydrator";
 import { FullScreenLoader } from "@/components/ui/aceternity/full-screen-loader";
 import { getAntThemeConfig } from "@/lib/app-theme";
+import { LazyHostedAuthGate } from "@/lib/hosted-module-loader";
 import { isPublicRoutePath } from "@/lib/public-routes";
 import { applySkinTheme } from "@/lib/skin-themes";
 import { appQueryClient } from "@/lib/query-client";
@@ -17,26 +18,12 @@ import { useUserStore } from "@/stores/use-user-store";
 
 const ClientRootInit = lazy(() => import("@/components/layout/client-root-init").then((module) => ({ default: module.ClientRootInit })));
 
-/**
- * 托管登录门的生产接法。
- *
- * 常量在构建期被替换：`BEEFTV_HOSTED_AUTH` 未开启时本函数返回 null，函数体内的动态
- * import 随之为死代码并被摇树删除，登录界面不会进入本地/桌面产物。这与 devRoutes
- * 处理实验路由的方式一致，区别是开关来自构建环境而不是 import.meta.env.DEV。
- */
-function resolveHostedAuthGate(): ComponentType<{ children: ReactNode }> | null {
-    if (!__BEEFTV_HOSTED_AUTH__) return null;
-    return lazy(() => import("@/features/hosted-auth").then((module) => ({ default: module.HostedAuthGate })));
-}
-
-const HostedAuthGate = resolveHostedAuthGate();
-
 /** 未启用托管登录时完全透传，桌面启动路径不受影响。 */
 function HostedAuthBoundary({ children }: { children: ReactNode }) {
-    if (!HostedAuthGate) return <>{children}</>;
+    if (!LazyHostedAuthGate) return <>{children}</>;
     return (
         <Suspense fallback={<FullScreenLoader label="正在检查登录状态" detail="准备账号会话" />}>
-            <HostedAuthGate>{children}</HostedAuthGate>
+            <LazyHostedAuthGate>{children}</LazyHostedAuthGate>
         </Suspense>
     );
 }

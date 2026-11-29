@@ -10,7 +10,7 @@
  * 无关的路由。代价是后台改了广场文案要重跑一次本脚本（它不需要重新构建：产物里的
  * 页面内容全部来自接口）。
  *
- * 用法（需要先 `bun run build:hosted`）：
+ * 用法（需要先 `bun run build`）：
  *
  *     cd web && bun scripts/prerender-seo.mjs
  *     cd web && VITE_API_PROXY_TARGET=http://127.0.0.1:8080 bun scripts/prerender-seo.mjs
@@ -19,7 +19,7 @@
  * 让搜索引擎记成"这个站没内容"。
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,8 +27,8 @@ import { chromium } from "playwright";
 
 const webDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = resolve(webDir, "dist");
-const apiTarget = (process.env.VITE_API_PROXY_TARGET || "").trim() || "https://kinotv.xingtudesign.com";
-const baseURL = ((process.env.SEO_BASE_URL || "").trim() || "https://kinotv.xingtudesign.com").replace(/\/+$/, "");
+const apiTarget = (process.env.VITE_API_PROXY_TARGET || "").trim() || "http://127.0.0.1:8080";
+const baseURL = ((process.env.SEO_BASE_URL || "").trim() || "http://localhost:3000").replace(/\/+$/, "");
 
 const STARTUP_TIMEOUT_MS = 120_000;
 const PAGE_TIMEOUT_MS = 60_000;
@@ -195,6 +195,14 @@ const sitemap = [
     "",
 ].join("\n");
 writeFileSync(resolve(distDir, "sitemap.xml"), sitemap, "utf8");
+
+// robots.txt 的 Sitemap 只能在部署时确定：源码里不写死域名，脚本按本次的
+// SEO_BASE_URL 追加一行，产物里的 robots 与 sitemap.xml 因此指向同一个站点。
+const robotsPath = resolve(distDir, "robots.txt");
+if (existsSync(robotsPath)) {
+    const robots = readFileSync(robotsPath, "utf8").replace(/^Sitemap:.*$/gm, "").trimEnd();
+    writeFileSync(robotsPath, `${robots}\n\nSitemap: ${baseURL}/sitemap.xml\n`, "utf8");
+}
 
 console.log(`\n共生成 ${written.length} 个静态页，sitemap.xml 收录 ${urls.length} 条（lastmod ${lastmod}）`);
 console.log(`接口来源：${apiTarget}`);

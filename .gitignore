@@ -48,6 +48,7 @@ camera_language_guide.md
 backend/cmd/server/server
 backend/server
 backend/desktop
+backend/mcp
 backend/cmd/desktop/build/
 backend/cmd/desktop/build/bin/
 backend/cmd/desktop/frontend/wailsjs/

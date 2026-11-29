@@ -12,6 +12,13 @@ import { inspirationFromRecord, type CreationInspiration } from "./creation-insp
  * 主要内容，调用方需要的是一个"能不能用"的判断，不是一个要渲染的错误。
  */
 export async function loadCreationInspirations(): Promise<CreationInspiration[]> {
-    const { inspirations } = await listCreationInspirations();
-    return inspirations.map(inspirationFromRecord).filter((item): item is CreationInspiration => item !== null);
+    // 精选目录由平台后台维护，接口只注册在托管实例上：自托管/BYOK 产物直接落到
+    // 内置灵感，不在首屏留一条必然 404 的请求。
+    if (!__BEEFTV_HOSTED_AUTH__) return [];
+    try {
+        const { inspirations } = await listCreationInspirations();
+        return inspirations.map(inspirationFromRecord).filter((item): item is CreationInspiration => item !== null);
+    } catch {
+        return [];
+    }
 }

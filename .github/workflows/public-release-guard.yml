@@ -1,0 +1,44 @@
+name: Public release guard
+
+# 私有仓是唯一源；公开仓只能由导出脚本生成。
+# 这条流水线在每次推送时生成一次公开快照并审计，防止商业模块重新混进开源树。
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    name: Export and audit public snapshot
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install rsync
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rsync
+      - name: Export, audit, and assert private modules are absent
+        run: |
+          set -eu
+          snapshot="$(mktemp -d)/snapshot"
+          sh scripts/public-release-export.sh . "$snapshot"
+          sh scripts/public-release-audit.sh "$snapshot"
+          leaked=0
+          for path in \
+            backend/internal/hosted \
+            backend/internal/auth \
+            backend/cmd/server \
+            web/src/features/hosted-auth \
+            web/src/features/admin-console \
+            web/src/features/model-showcase \
+            web/src/pages/wallet \
+            web/src/pages/support; do
+            if [ -e "$snapshot/$path" ]; then
+              echo "::error::private path leaked into public snapshot: $path"
+              leaked=1
+            fi
+          done
+          if [ "$leaked" -ne 0 ]; then
+            exit 1
+          fi
+          echo "public snapshot is clean"

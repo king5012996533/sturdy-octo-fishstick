@@ -15,8 +15,11 @@ const read = (path: string) => readFileSync(resolve(root, path), "utf8");
 describe("计费模块接线", () => {
     test("用户端入口只在托管形态注册：本地构建里不存在必然 404 的 /wallet", () => {
         const router = read("src/router.tsx");
-        expect(router).toContain('import("@/pages/wallet")');
-        expect(router).toMatch(/__BEEFTV_HOSTED_AUTH__ \? \[\{ path: "\/wallet"/);
+        // 组件由 hosted-module-loader 提供：公开导出删掉 wallet 目录后为 null，路由不注册。
+        expect(router).toContain("LazyHostedWalletPage");
+        expect(router).toContain("function hostedUserRoutes()");
+        expect(router).not.toContain("@/pages/wallet");
+        expect(router).toContain("...hostedUserRoutes()");
         // 订阅与充值页已下线：只留一次重定向，不再有页面。
         expect(router).not.toContain('import("@/pages/billing")');
         expect(router).toContain('{ path: "/billing", element: <Navigate to="/wallet" replace /> }');
