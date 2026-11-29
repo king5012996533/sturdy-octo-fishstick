@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Checkbox, ConfigProvider, Divider, Form, Input, theme as antdTheme } from "antd";
-import { ArrowRightOutlined, GithubOutlined, GoogleOutlined, LockOutlined, SafetyOutlined, UserOutlined, WechatOutlined } from "@ant-design/icons";
+import { ArrowRightOutlined, GithubOutlined, LockOutlined, SafetyOutlined, UserOutlined } from "@ant-design/icons";
 
 import { BrandLogoFrame } from "@/components/brand/brand-logo";
 import { SiteComplianceFooter } from "@/components/layout/site-compliance-footer";
@@ -68,9 +68,6 @@ export function HostedAuthLoginPage({ methods, onAuthenticated }: { methods: Hos
     const [agreed, setAgreed] = useState(false);
     const [agreements, setAgreements] = useState<HostedAuthAgreements | null>(null);
     const [agreementView, setAgreementView] = useState<string | null>(null);
-    // 微信 / Google 还没接入：占位按钮点了在卡片里回一句实话。
-    // 不用 message：全局 CSS 关掉了 antd 的浮层提示，发出去也没人看得见。
-    const [pendingProvider, setPendingProvider] = useState<"微信" | "Google" | null>(null);
     const callbackHandled = useRef(false);
 
 
@@ -92,11 +89,6 @@ export function HostedAuthLoginPage({ methods, onAuthenticated }: { methods: Hos
 
     const [factor, setFactor] = useState<HostedAuthFactor>("password");
 
-    // 换登录模式或换因子时收起那句话：它是针对刚刚那一下点击的回答，
-    // 换了场景还挂着会像一张撕不掉的便签。
-    useEffect(() => {
-        setPendingProvider(null);
-    }, [mode]);
     // 选中态要跟着可用因子走：后台关掉某个通道后若不作废选中态，表单会因为找不到
     // 因子而整块空白，用户只看到「没有可用登录方式」。
     const activeFactor: HostedAuthFactor = factors.includes(factor) ? factor : (factors[0] ?? "password");
@@ -631,31 +623,18 @@ export function HostedAuthLoginPage({ methods, onAuthenticated }: { methods: Hos
                             </Form>
                         ) : null}
 
-                        {/* 微信与 Google 还没接入，按钮先占位：藏起来会被读成「不支持」，
-                            点了如实说在做，用户才知道是可以等的。 */}
-                        {hasAnyMethod ? (
+                        {/* 只渲染真正能走通的第三方入口。没接通的通道不该占着按钮：
+                            点了只回一句"开发中"，用户会把它读成坏掉的登录方式。 */}
+                        {showGithub ? (
                             <>
                                 <Divider plain className="auth-divider">
                                     或使用以下方式
                                 </Divider>
                                 <div className="auth-third-party">
-                                    {showGithub ? (
-                                        <Button size="large" block icon={<GithubOutlined aria-hidden />} loading={oauthPending} onClick={() => void handleGithubLogin()} data-testid="hosted-auth-github" className="auth-github">
-                                            GitHub
-                                        </Button>
-                                    ) : null}
-                                    <Button size="large" block icon={<WechatOutlined aria-hidden />} onClick={() => setPendingProvider("微信")} data-testid="hosted-auth-wechat">
-                                        微信
-                                    </Button>
-                                    <Button size="large" block icon={<GoogleOutlined aria-hidden />} onClick={() => setPendingProvider("Google")} data-testid="hosted-auth-google">
-                                        Google
+                                    <Button size="large" block icon={<GithubOutlined aria-hidden />} loading={oauthPending} onClick={() => void handleGithubLogin()} data-testid="hosted-auth-github" className="auth-github">
+                                        GitHub
                                     </Button>
                                 </div>
-                                {pendingProvider ? (
-                                    <p className="auth-third-party-hint" role="status" data-testid="hosted-auth-third-party-hint">
-                                        {pendingProvider}登录正在开发中，敬请期待。
-                                    </p>
-                                ) : null}
                             </>
                         ) : null}
 

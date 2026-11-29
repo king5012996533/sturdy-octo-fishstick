@@ -322,20 +322,11 @@
     border-radius: 12px;
 }
 
-/* 第三方入口排成一行：只有 GitHub 时它独占整行，多一个就等宽分栏。 */
+/* 第三方入口排成一行；目前只有 GitHub，独占整行。 */
 .auth-third-party {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
     gap: 10px;
-}
-
-/* 占位入口的回答贴着那一排按钮：它是对「点了微信」的回应，飘到卡片别处就成了另一条消息。 */
-.auth-third-party-hint {
-    margin: 10px 0 0;
-    text-align: center;
-    font-size: 12.5px;
-    line-height: 1.6;
-    color: var(--auth-accent);
 }
 
 .auth-divider {

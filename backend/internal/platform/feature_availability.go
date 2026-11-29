@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"infinite-canvas/backend/internal/kernel"
+	"os"
 	"strings"
 	"time"
 
@@ -39,6 +40,9 @@ type PublicFeatureAvailability struct {
 	Configured bool      `json:"configured"`
 	UpdatedBy  string    `json:"updatedBy,omitempty"`
 	UpdatedAt  time.Time `json:"updatedAt,omitempty"`
+	// HostedUpgradeURL 只来自部署环境，不落库：同一份代码既能给免费 BYOK 站
+	// 提供"了解托管版"的入口，也不会让管理员在后台把它误改成任意跳转地址。
+	HostedUpgradeURL string `json:"hostedUpgradeUrl,omitempty"`
 }
 
 func DefaultFeatureAvailability() FeatureAvailability {
@@ -191,7 +195,11 @@ func (s *Service) readFeatureAvailability() (*model.SystemSetting, FeatureAvaila
 }
 
 func publicFeatureAvailability(setting *model.SystemSetting, value FeatureAvailability) *PublicFeatureAvailability {
-	result := &PublicFeatureAvailability{FeatureAvailability: value, Configured: setting != nil}
+	result := &PublicFeatureAvailability{
+		FeatureAvailability: value,
+		Configured:          setting != nil,
+		HostedUpgradeURL:    strings.TrimSpace(os.Getenv("CANVAS_HOSTED_UPGRADE_URL")),
+	}
 	if setting != nil {
 		result.UpdatedBy = setting.UpdatedBy
 		result.UpdatedAt = setting.UpdatedAt

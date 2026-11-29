@@ -183,6 +183,7 @@ CANVAS_AUTH_STATE_SECRET=<随机串>
 CANVAS_AUTH_DEV_ECHO_CODE=0
 CANVAS_OFFICIAL_PLUGIN_DIR=/opt/kinotv/plugin-packages
 CANVAS_PUBLIC_BASE_URL=https://kinotv.xingtudesign.com
+CANVAS_HOSTED_UPGRADE_URL=https://kinotv.xingtudesign.com
 ```
 
 - `CANVAS_PUBLIC_BASE_URL` 必须是对外可访问的**域名**。上游（如 ai-genvideo）拉取
@@ -194,6 +195,8 @@ CANVAS_PUBLIC_BASE_URL=https://kinotv.xingtudesign.com
 - `CANVAS_AUTH_DEV_ECHO_CODE=0` 是生产必需值：置 `1` 时验证码会回显在接口响应里，
   只有短信/邮件通道接通前的本地联调才允许，且必须同时确认没人能访问服务端日志
   （未配置投递通道时验证码会写日志，日志可见者等于可以登录任意账号）。
+- `CANVAS_HOSTED_UPGRADE_URL` 可选，只给 BYOK 站的账户菜单下发"了解托管版"入口；
+  不落库、不参与后台功能开关，留空即隐藏。免费 BYOK 部署指向商业站，商业站自身不要配。
 
 ## 上游出网（换机器后先验这一条）
 

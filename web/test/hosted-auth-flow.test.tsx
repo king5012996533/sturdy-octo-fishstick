@@ -11,7 +11,7 @@ import { detectHostedAuth, type HostedAuthMethod } from "../src/features/hosted-
 import { resolveHostedAuthGatePhase } from "../src/features/hosted-auth/gate";
 import { isValidPasswordInput, isValidPasswordTargetInput, isValidPhoneInput, normalizePhoneInput, resolveDevCodeHint } from "../src/features/hosted-auth/credentials";
 import { HostedAuthLoginPage, oauthRedirectUri, shouldOfferRegistration } from "../src/features/hosted-auth/login-page";
-import { HostedAuthAccountPanel, HostedAuthSidebarFooter, hostedAuthIdentityLabel, performHostedAuthLogout } from "../src/features/hosted-auth/sidebar-footer";
+import { HostedAuthAccountPanel, HostedAuthSidebarFooter, hostedAuthIdentityLabel, hostedUpgradeLink, performHostedAuthLogout } from "../src/features/hosted-auth/sidebar-footer";
 import { ApiError, apiClient } from "../src/services/api/request";
 
 const originalAdapter = apiClient.defaults.adapter;
@@ -113,16 +113,18 @@ describe("hosted auth login page", () => {
         expect(markup).not.toContain("使用 GitHub 登录");
     });
 
-    test("第三方登录排成一行：GitHub 可用，微信与 Google 先占位", () => {
+    test("第三方登录只渲染已接通的 GitHub，不保留未接通的占位按钮", () => {
         const withGithub = renderLogin([emailMethod, githubMethod]);
         expect(withGithub).toContain("hosted-auth-github");
-        expect(withGithub).toContain("hosted-auth-wechat");
-        expect(withGithub).toContain("hosted-auth-google");
-        // 微信与 Google 还没接入，但没有 GitHub 也要露出：占位被藏起来等于告诉用户「不支持」。
+        expect(withGithub).toContain("或使用以下方式");
+        expect(withGithub).not.toContain("hosted-auth-wechat");
+        expect(withGithub).not.toContain("hosted-auth-google");
+        expect(withGithub).not.toContain("正在开发中");
+        // 没有可用的第三方通道时，整块分隔线也不渲染，避免留下一条空入口。
         const withoutGithub = renderLogin([emailMethod]);
         expect(withoutGithub).not.toContain("hosted-auth-github");
-        expect(withoutGithub).toContain("hosted-auth-wechat");
-        expect(withoutGithub).toContain("hosted-auth-google");
+        expect(withoutGithub).not.toContain("或使用以下方式");
+        expect(withoutGithub).not.toContain("auth-third-party");
     });
 
     test("没有任何登录方式时给出明确提示", () => {
@@ -292,6 +294,8 @@ describe("hosted auth logout", () => {
             </MemoryRouter>,
         );
         expect(byokPanel).not.toContain('data-testid="hosted-auth-account-wallet"');
+        // BYOK 没有平台货架，空白的模型广场不进菜单。
+        expect(byokPanel).not.toContain('data-testid="hosted-auth-account-models"');
 
         const platformPanel = renderToStaticMarkup(
             <MemoryRouter>
@@ -301,6 +305,43 @@ describe("hosted auth logout", () => {
             </MemoryRouter>,
         );
         expect(platformPanel).toContain('data-testid="hosted-auth-account-wallet"');
+        expect(platformPanel).toContain('data-testid="hosted-auth-account-models"');
+    });
+
+    test("托管版入口只跟随部署配置出现，且拒绝非 http(s) 地址", () => {
+        const withoutUrl = renderToStaticMarkup(
+            <MemoryRouter>
+                <App>
+                    <HostedAuthAccountPanel onLogout={() => {}} pending={false} byok />
+                </App>
+            </MemoryRouter>,
+        );
+        expect(withoutUrl).not.toContain('data-testid="hosted-auth-account-upgrade"');
+
+        const withUrl = renderToStaticMarkup(
+            <MemoryRouter>
+                <App>
+                    <HostedAuthAccountPanel onLogout={() => {}} pending={false} byok upgradeUrl="https://hosted.example.com/upgrade" />
+                </App>
+            </MemoryRouter>,
+        );
+        expect(withUrl).toContain('data-testid="hosted-auth-account-upgrade"');
+        expect(withUrl).toContain('href="https://hosted.example.com/upgrade"');
+        expect(withUrl).toContain("了解 KinoTV 托管版");
+
+        // 平台站自己就是托管版，不把入口再指回自己。
+        const platformWithUrl = renderToStaticMarkup(
+            <MemoryRouter>
+                <App>
+                    <HostedAuthAccountPanel onLogout={() => {}} pending={false} byok={false} upgradeUrl="https://hosted.example.com/upgrade" />
+                </App>
+            </MemoryRouter>,
+        );
+        expect(platformWithUrl).not.toContain('data-testid="hosted-auth-account-upgrade"');
+
+        expect(hostedUpgradeLink("javascript:alert(1)")).toBeNull();
+        expect(hostedUpgradeLink("not a url")).toBeNull();
+        expect(hostedUpgradeLink("https://hosted.example.com")).toBe("https://hosted.example.com/");
     });
 
     test("身份副标题按邮箱、绑定标识、用户名依次回落", () => {
