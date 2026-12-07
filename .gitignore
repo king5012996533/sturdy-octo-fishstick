@@ -49,8 +49,9 @@ backend/cmd/server/server
 backend/server
 backend/desktop
 backend/mcp
-backend/cmd/desktop/build/
-backend/cmd/desktop/build/bin/
+# Keep the source icon (needed by wails build) but never the build output.
+backend/cmd/desktop/build/*
+!backend/cmd/desktop/build/appicon.png
 backend/cmd/desktop/frontend/wailsjs/
 !backend/cmd/desktop/frontend/dist/
 backend/cmd/desktop/frontend/dist/*

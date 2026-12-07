@@ -38,7 +38,7 @@ func main() {
 	_ = os.Remove(startupErrorPath)
 
 	err = wails.Run(&options.App{
-		Title:  "BeefTV",
+		Title:  "KinoTV",
 		Width:  1440,
 		Height: 960,
 		AssetServer: &assetserver.Options{
@@ -66,5 +66,14 @@ func defaultDataDir() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("定位用户应用数据目录: %w", err)
 	}
-	return filepath.Join(root, "BeefTV"), nil
+	current := filepath.Join(root, "KinoTV")
+	// 旧版本把数据放在 BeefTV 目录。已经有数据的老用户继续在原目录读写，
+	// 避免改一次名字就看到空工作区；新用户直接使用 KinoTV。
+	legacy := filepath.Join(root, "BeefTV")
+	if _, err := os.Stat(current); os.IsNotExist(err) {
+		if _, legacyErr := os.Stat(legacy); legacyErr == nil {
+			return legacy, nil
+		}
+	}
+	return current, nil
 }

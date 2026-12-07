@@ -44,7 +44,7 @@ Codex（`codex mcp add` 会写入 `~/.codex/config.toml`）：
 codex mcp add kinotv -- /absolute/path/to/kinotv-mcp
 ```
 
-默认使用桌面应用的数据目录（macOS 为 `~/Library/Application Support/BeefTV`，Windows 为 `%AppData%\BeefTV`）。这样 MCP 创建的运行、画布和生成结果与桌面应用共用同一份工作区。
+默认使用桌面应用的数据目录（macOS 为 `~/Library/Application Support/KinoTV`，Windows 为 `%AppData%\KinoTV`）。这样 MCP 创建的运行、画布和生成结果与桌面应用共用同一份工作区。
 
 可用环境变量：
 
@@ -136,7 +136,10 @@ Agent：
 - `agent_request_budget`：申请提高本轮额度。只提交申请，**不能自行批准**；必须由
   用户在 Kinotv 授权中心确认
 - `agent_cancel`：取消运行
-- `task_get`：查询生成任务状态和结果预览
+- `task_get`：查询一次生成任务状态和结果
+- `task_wait`：等待生成任务进入终态（`succeeded` / `failed` / `cancelled`）。
+  默认等 45 秒、最长 300 秒；仍在执行时返回 `timedOut=true` 和最新进度，
+  继续调用即可。生成完成后的图片/视频地址会补全为绝对地址
 
 ## 典型流程
 
@@ -155,9 +158,11 @@ Agent：
 
 4. `agent_wait` 轮询。额度内的画布写入和媒体生成直接执行；只有删除、恢复历史、
    发布等不可逆操作会返回 `waitingApproval=true`。
-5. 遇到审批时，把 `approval.preview`、`approval.arguments` 和费用相关信息交给用户
+5. 画布上出现生成任务后，用 `task_wait` 等它进入终态；不要在 Agent 里写 shell
+   循环或把 MCP 输出接到 `tail`，那会让缓冲区看起来像一直没输出。
+6. 遇到审批时，把 `approval.preview`、`approval.arguments` 和费用相关信息交给用户
    确认，再由用户决定是否调用 `agent_decide_approval`（`decision=approve`/`reject`）。
-6. 继续 `agent_wait`，直到 `terminal=true`。需要下一轮时用 `agent_continue`。
+7. 继续 `agent_wait`，直到 `terminal=true`。需要下一轮时用 `agent_continue`。
 
 ## 权限模式
 
@@ -199,6 +204,9 @@ MCP server 只负责把审批请求和决定传给后端。审批结果绑定用
 - 如果桌面应用正在打开同一个画布，Agent 写入会持久化到服务端；界面可能需要重新进入画布才能看到最新内容。
 - 建议同一数据目录只运行一个 MCP server 实例。需要隔离实验时，用 `CANVAS_DATA_DIR` 指向独立目录。
 - stdio MCP 工具调用是同步的。`agent_wait` 会主动在超时后返回，避免长时间占住客户端。
+- 生成任务通常比一次工具调用的超时更长：用 `task_wait` 分段等待，单次不要超过
+  300 秒。任务成功后的 `/api/resources/<id>/file` 属于 `tasks` 只读范围，MCP 令牌
+  可以直接下载，归属校验按令牌所属账号执行。
 - **内嵌本地模式**使用桌面/本地 profile，本地工作区不支持系统渠道中转（`/api/ai/system/<channelId>`）：这类模型会在 `agent_models` 中标记为不可用，请配置直连模型渠道。**远程模式**连接托管服务时，系统渠道中转是后端正常执行路径。
 - 远程模式优先使用个人访问令牌。Cookie 仅用于临时联调：它会过期、会随退出登录失效，不适合作为长期集成凭据。
 
@@ -218,7 +226,10 @@ MCP server 只负责把审批请求和决定传给后端。审批结果绑定用
 - `GET /api/agent/budget-requests`：用户查看待处理的加额申请
 - `POST /api/agent/budget-requests/{id}/approve`：用户批准加额申请
 
-令牌认证只放行 MCP 需要的接口：Agent、画布、任务和模型目录。通过令牌创建的 Agent 运行会带 `source=mcp` 与 `mcpTokenId`；任务中心和积分流水的来源筛选仍可继续补齐。
+令牌认证只放行 MCP 需要的接口：Agent、画布、任务、任务产出的资源文件和模型目录。
+资源文件只允许 `GET /api/resources/<id>` 与 `GET /api/resources/<id>/file`，上传和
+其他资源写接口仍然拒绝。通过令牌创建的 Agent 运行会带 `source=mcp` 与 `mcpTokenId`；
+任务中心和积分流水的来源筛选仍可继续补齐。
 
 ## 后续产品化
 
