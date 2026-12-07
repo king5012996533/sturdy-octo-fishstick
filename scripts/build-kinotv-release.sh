@@ -56,15 +56,11 @@ if [[ -n "${BEEFTV_WAILS_PLATFORM:-}" ]]; then
     darwin/amd64)
       if [[ "$host_arch" == "arm64" ]]; then
         export CGO_ENABLED=1
-        export CGO_CFLAGS="${CGO_CFLAGS:+$CGO_CFLAGS }-arch x86_64"
-        export CGO_LDFLAGS="${CGO_LDFLAGS:+$CGO_LDFLAGS }-arch x86_64"
       fi
       ;;
     darwin/arm64)
       if [[ "$host_arch" == "x86_64" ]]; then
         export CGO_ENABLED=1
-        export CGO_CFLAGS="${CGO_CFLAGS:+$CGO_CFLAGS }-arch arm64"
-        export CGO_LDFLAGS="${CGO_LDFLAGS:+$CGO_LDFLAGS }-arch arm64"
       fi
       ;;
   esac
