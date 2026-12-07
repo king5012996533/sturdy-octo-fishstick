@@ -88,6 +88,17 @@ func mergeBuiltinProviderPresets(config map[string]any) (map[string]any, error) 
 		}
 	}
 
+	// 关闭内置渠道的部署（桌面版 / BYOK）里，旧版本可能已经把内置渠道写进
+	// 了本地配置。这里把带 pinned 标记的托管渠道一并剔除，否则升级后用户
+	// 仍然会看到一个无法使用、也无法删除的内置 BeefAPI 渠道。
+	if !providerpreset.BuiltinChannelsEnabled() {
+		for _, id := range order {
+			if pinned, _ := channels[id]["pinned"].(bool); pinned {
+				delete(channels, id)
+			}
+		}
+	}
+
 	mergedChannels := make([]any, 0, len(order))
 	for _, id := range order {
 		if channel := channels[id]; channel != nil {

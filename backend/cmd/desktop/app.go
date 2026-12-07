@@ -58,6 +58,9 @@ func (a *DesktopApp) start(ctx context.Context) error {
 	if a.runtime() != nil {
 		return nil
 	}
+	// 桌面版是纯 BYOK：内置的托管渠道（BeefAPI）属于商业站能力，
+	// 本地实例既没有账号也没有计费，绝不能在渠道列表里出现。
+	_ = os.Setenv("CANVAS_DISABLE_BUILTIN_CHANNELS", "true")
 	listenAddr := strings.TrimSpace(os.Getenv("CANVAS_DESKTOP_BACKEND_ADDR"))
 	if listenAddr == "" {
 		listenAddr = "127.0.0.1:0"

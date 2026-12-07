@@ -380,6 +380,11 @@ func PreserveManagedChannel(incoming, existing map[string]any, managed bool) {
 	if incoming == nil {
 		return
 	}
+	// 关闭内置渠道的部署（桌面版 / BYOK）不回填托管渠道，否则前端删掉的
+	// 内置 BeefAPI 渠道会在下一次保存时被旧配置复活。
+	if !providerpreset.BuiltinChannelsEnabled() {
+		return
+	}
 	incomingChannels, _ := incoming["channels"].([]any)
 	existingChannels, _ := existing["channels"].([]any)
 	existingBeef := findChannel(existingChannels, ChannelID)
