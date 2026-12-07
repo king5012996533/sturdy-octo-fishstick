@@ -150,3 +150,31 @@ func TestProviderBearerFallsBackToSession(t *testing.T) {
 		t.Fatalf("没有会话时渠道 Key 不能换取工作区，实际 %d：%s", recorder.Code, recorder.Body.String())
 	}
 }
+
+// TestMCPResourceScopeOnlyAllowsOwnResultFiles 确认任务结果里的资源地址可读，
+// 但资源写接口仍然被拒绝。Agent 的整条链路是「任务成功 → 下载成品」，只放行
+// 任务查询而不放行结果文件，会让每次生图都停在最后一步。
+func TestMCPResourceScopeOnlyAllowsOwnResultFiles(t *testing.T) {
+	token := &model.MCPToken{ScopesJSON: `["agent","canvas","tasks","models"]`}
+
+	for _, path := range []string{"/api/resources/res-1", "/api/resources/res-1/file"} {
+		if scope := mcpPathScope(path); scope != "tasks" {
+			t.Fatalf("%s scope = %q, want tasks", path, scope)
+		}
+		if !mcpTokenAllows(token, http.MethodGet, path) {
+			t.Fatalf("GET %s should be allowed for a tasks-scoped token", path)
+		}
+		if mcpTokenAllows(token, http.MethodPost, path) {
+			t.Fatalf("POST %s must not be allowed", path)
+		}
+	}
+
+	for _, path := range []string{"/api/resources/import", "/api/resources/res-1/oss-url", "/api/resources/"} {
+		if scope := mcpPathScope(path); scope != "" {
+			t.Fatalf("%s scope = %q, want empty", path, scope)
+		}
+		if mcpTokenAllows(token, http.MethodGet, path) {
+			t.Fatalf("GET %s must not be allowed", path)
+		}
+	}
+}

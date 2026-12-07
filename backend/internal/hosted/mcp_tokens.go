@@ -454,9 +454,37 @@ func mcpPathScope(path string) string {
 		return "canvas"
 	case strings.HasPrefix(path, "/api/tasks"):
 		return "tasks"
+	case mcpResourceReadPath(path):
+		// 任务结果里的图片/视频是 /api/resources/<id>/file。Agent 拿到任务成功
+		// 却读不到成品，等于整条 MCP 创作链路断在交付这一步，因此把资源只读
+		// 访问归入 tasks 能力。归属校验仍由资源处理器按令牌所属账号执行。
+		return "tasks"
 	default:
 		return ""
 	}
+}
+
+// mcpResourceReadPath 只放行单个资源的元数据与文件读取。
+//
+// 前缀匹配会把 /api/resources/import 这类写接口也算进来，所以这里按路径结构
+// 精确判断：只接受 /api/resources/<id> 和 /api/resources/<id>/file。
+func mcpResourceReadPath(path string) bool {
+	const prefix = "/api/resources/"
+	if !strings.HasPrefix(path, prefix) {
+		return false
+	}
+	rest := strings.TrimPrefix(path, prefix)
+	if rest == "" || strings.HasSuffix(rest, "/") {
+		return false
+	}
+	// "import" 是上传入口而不是资源 ID，不能被当成可读资源。
+	if rest == "import" {
+		return false
+	}
+	if slash := strings.IndexByte(rest, '/'); slash >= 0 {
+		return rest[slash+1:] == "file"
+	}
+	return true
 }
 
 func mcpTokenAllows(token *model.MCPToken, method, path string) bool {

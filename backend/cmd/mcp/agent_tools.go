@@ -27,6 +27,7 @@ const (
 	agentToolCancel        = "agent_cancel"
 	agentToolModels        = "agent_models"
 	agentToolTaskGet       = "task_get"
+	agentToolTaskWait      = "task_wait"
 	agentToolRequestBudget = "agent_request_budget"
 )
 
@@ -273,11 +274,26 @@ func agentToolDefinitions() []any {
 		},
 		map[string]any{
 			"name":        agentToolTaskGet,
-			"description": "读取一次生成任务的状态、进度和结果预览。",
+			"description": "读取一次生成任务的状态、进度和结果。结果里的图片/视频地址已补全为绝对地址，可直接用同一个 MCP 令牌下载。",
 			"inputSchema": map[string]any{
 				"type":       "object",
 				"properties": map[string]any{"taskId": map[string]any{"type": "string"}},
 				"required":   []string{"taskId"},
+			},
+		},
+		map[string]any{
+			"name":        agentToolTaskWait,
+			"description": "等待生成任务进入终态（succeeded/failed/cancelled）。单次默认 45 秒、最长 300 秒；仍在执行时返回 timedOut=true 和最新进度，继续调用即可。生成完成后结果里的图片/视频地址已补全为绝对地址。请直接调用本工具，不要用 shell 循环或管道 tail 轮询。",
+			"inputSchema": map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"taskId":         map[string]any{"type": "string"},
+					"timeoutSeconds": map[string]any{"type": "integer", "minimum": 1, "maximum": 300, "description": "本次等待秒数，默认 45"},
+					"intervalSeconds": map[string]any{
+						"type": "integer", "minimum": 1, "maximum": 10, "description": "轮询间隔秒数，默认 2",
+					},
+				},
+				"required": []string{"taskId"},
 			},
 		},
 	}
@@ -324,6 +340,9 @@ func callAgentTool(name string, raw json.RawMessage, base, token string, client 
 		return toolResult(value, err), true
 	case agentToolTaskGet:
 		value, err := api.taskGet(raw)
+		return toolResult(value, err), true
+	case agentToolTaskWait:
+		value, err := api.taskWait(raw)
 		return toolResult(value, err), true
 	case agentToolRequestBudget:
 		value, err := api.agentRequestBudget(raw)
@@ -785,15 +804,134 @@ func (a *mcpAPI) taskGet(raw json.RawMessage) (any, error) {
 	if strings.TrimSpace(args.TaskID) == "" {
 		return nil, errors.New("taskId 不能为空")
 	}
-	data, err := a.do(context.Background(), http.MethodGet, "/tasks/"+url.PathEscape(args.TaskID), nil)
+	return a.fetchTask(args.TaskID)
+}
+
+// taskTerminalStatuses 与服务端任务状态机保持一致。只有这三种状态代表
+// 不会再变化，其余（queued/running 等）都应该继续等待。
+var taskTerminalStatuses = map[string]bool{
+	"succeeded": true,
+	"failed":    true,
+	"cancelled": true,
+}
+
+// taskWait 在工具调用内轮询到终态或本次等待超时。
+//
+// 生成一张图可能耗时数分钟，Agent 自己写 bash 循环再经管道输出时，缓冲区会
+// 让日志看起来一直"无输出"。把等待做成工具后，客户端只需要重复调用，不会误判
+// 成卡死，也不用猜轮询节奏。
+func (a *mcpAPI) taskWait(raw json.RawMessage) (any, error) {
+	var args struct {
+		TaskID          string `json:"taskId"`
+		TimeoutSeconds  int    `json:"timeoutSeconds"`
+		IntervalSeconds int    `json:"intervalSeconds"`
+	}
+	if err := parseAgentArgs(raw, &args); err != nil {
+		return nil, err
+	}
+	taskID := strings.TrimSpace(args.TaskID)
+	if taskID == "" {
+		return nil, errors.New("taskId 不能为空")
+	}
+	timeout := args.TimeoutSeconds
+	if timeout <= 0 {
+		timeout = 45
+	}
+	if timeout > 300 {
+		timeout = 300
+	}
+	interval := args.IntervalSeconds
+	if interval <= 0 {
+		interval = 2
+	}
+	if interval > 10 {
+		interval = 10
+	}
+
+	started := time.Now()
+	deadline := started.Add(time.Duration(timeout) * time.Second)
+	for {
+		task, err := a.fetchTask(taskID)
+		if err != nil {
+			return nil, err
+		}
+		if status, _ := task["status"].(string); taskTerminalStatuses[status] {
+			task["timedOut"] = false
+			task["waitedSeconds"] = int(time.Since(started).Seconds())
+			return task, nil
+		}
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			task["timedOut"] = true
+			task["waitedSeconds"] = int(time.Since(started).Seconds())
+			return task, nil
+		}
+		pause := time.Duration(interval) * time.Second
+		if remaining < pause {
+			pause = remaining
+		}
+		time.Sleep(pause)
+	}
+}
+
+func (a *mcpAPI) fetchTask(taskID string) (map[string]any, error) {
+	data, err := a.do(context.Background(), http.MethodGet, "/tasks/"+url.PathEscape(taskID), nil)
 	if err != nil {
 		return nil, err
 	}
-	var task any
+	var task map[string]any
 	if err := json.Unmarshal(data, &task); err != nil {
 		return nil, fmt.Errorf("任务响应格式无效: %w", err)
 	}
+	absolutizeAPIPaths(task, a.base)
+	// 服务端把结果序列化在 resultJson 字符串里。Agent 只拿到字符串还得自己
+	// 解一层，而且路径仍是相对地址；这里补一个已解析、已补全地址的 result。
+	if raw, ok := task["resultJson"].(string); ok && strings.TrimSpace(raw) != "" {
+		var parsed any
+		if json.Unmarshal([]byte(raw), &parsed) == nil {
+			absolutizeAPIPaths(parsed, a.base)
+			task["result"] = parsed
+			if encoded, err := json.Marshal(parsed); err == nil {
+				task["resultJson"] = string(encoded)
+			}
+		}
+	}
 	return task, nil
+}
+
+// absolutizeAPIPaths 把任务结果里的 /api/... 补成绝对地址。
+//
+// 结果 JSON 里存的是站内相对路径，Agent 拿到 taskId 后未必知道服务基址，
+// 于是会去猜域名或拼错。这里统一补全，下载地址可以直接交给 HTTP 客户端。
+func absolutizeAPIPaths(value any, base string) {
+	switch typed := value.(type) {
+	case map[string]any:
+		for key, item := range typed {
+			if text, ok := item.(string); ok && strings.HasPrefix(text, "/api/") {
+				typed[key] = absoluteAPIPath(base, text)
+				continue
+			}
+			absolutizeAPIPaths(item, base)
+		}
+	case []any:
+		for index, item := range typed {
+			if text, ok := item.(string); ok && strings.HasPrefix(text, "/api/") {
+				typed[index] = absoluteAPIPath(base, text)
+				continue
+			}
+			absolutizeAPIPaths(item, base)
+		}
+	}
+}
+
+// absoluteAPIPath 处理远程模式的 base 已经以 /api 结尾的情况。
+// 任务结果里是站内绝对路径 /api/resources/...，直接相加会得到 /api/api/...。
+func absoluteAPIPath(base, path string) string {
+	base = strings.TrimRight(base, "/")
+	if strings.HasSuffix(base, "/api") && strings.HasPrefix(path, "/api/") {
+		return base + strings.TrimPrefix(path, "/api")
+	}
+	return base + path
 }
 
 func (a *mcpAPI) getRun(runID string) (*agentRunWire, error) {

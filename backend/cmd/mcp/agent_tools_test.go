@@ -342,9 +342,77 @@ func TestAgentToolDefinitionsAreRegistered(t *testing.T) {
 		name, _ := tool["name"].(string)
 		names[name] = true
 	}
-	for _, name := range []string{agentToolStart, agentToolStatus, agentToolWait, agentToolContinue, agentToolDecide, agentToolCancel, agentToolModels, agentToolTaskGet} {
+	for _, name := range []string{agentToolStart, agentToolStatus, agentToolWait, agentToolContinue, agentToolDecide, agentToolCancel, agentToolModels, agentToolTaskGet, agentToolTaskWait} {
 		if !names[name] {
 			t.Fatalf("missing tool %s", name)
+		}
+	}
+}
+
+func TestTaskWaitReturnsTerminalTaskWithAbsoluteURLs(t *testing.T) {
+	calls := 0
+	api := testAPI(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/tasks/task-1" {
+			http.NotFound(w, r)
+			return
+		}
+		calls++
+		status, progress := "running", 40
+		if calls >= 2 {
+			status, progress = "succeeded", 100
+		}
+		writeTestEnvelope(t, w, map[string]any{
+			"id": "task-1", "status": status, "progress": progress,
+			"resultJson": `{"images":[{"url":"/api/resources/res-1/file","width":1024}]}`,
+		})
+	})
+
+	result, err := api.taskWait(json.RawMessage(`{"taskId":"task-1","timeoutSeconds":5,"intervalSeconds":1}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _ := result.(map[string]any)
+	if out["status"] != "succeeded" || out["timedOut"] != false || calls < 2 {
+		t.Fatalf("result = %#v calls=%d", out, calls)
+	}
+	images, _ := out["result"].(map[string]any)["images"].([]any)
+	first, _ := images[0].(map[string]any)
+	want := api.base + "/api/resources/res-1/file"
+	if first["url"] != want {
+		t.Fatalf("url = %#v, want %q", first["url"], want)
+	}
+	if raw, _ := out["resultJson"].(string); !strings.Contains(raw, want) {
+		t.Fatalf("resultJson = %q, want absolute url %q", raw, want)
+	}
+}
+
+func TestTaskWaitTimesOutWithoutLosingProgress(t *testing.T) {
+	api := testAPI(t, func(w http.ResponseWriter, r *http.Request) {
+		writeTestEnvelope(t, w, map[string]any{"id": "task-1", "status": "running", "progress": 62})
+	})
+	result, err := api.taskWait(json.RawMessage(`{"taskId":"task-1","timeoutSeconds":1,"intervalSeconds":1}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _ := result.(map[string]any)
+	if out["timedOut"] != true || out["status"] != "running" || out["progress"] != float64(62) {
+		t.Fatalf("result = %#v", out)
+	}
+}
+
+func TestTaskWaitRejectsEmptyTaskID(t *testing.T) {
+	api := testAPI(t, func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) })
+	if _, err := api.taskWait(json.RawMessage(`{"taskId":"  "}`)); err == nil {
+		t.Fatal("expected error for empty taskId")
+	}
+}
+
+func TestAbsoluteAPIPathHandlesAPISuffixedBase(t *testing.T) {
+	const path = "/api/resources/res-1/file"
+	const want = "https://byok.example.com/api/resources/res-1/file"
+	for _, base := range []string{"https://byok.example.com", "https://byok.example.com/api", "https://byok.example.com/api/"} {
+		if got := absoluteAPIPath(base, path); got != want {
+			t.Fatalf("absoluteAPIPath(%q) = %q, want %q", base, got, want)
 		}
 	}
 }
