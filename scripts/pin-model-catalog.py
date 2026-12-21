@@ -99,10 +99,15 @@ CATALOG: dict[str, set[str]] = {
         # 漏一个就会被这个脚本当成"超纲"下架，前台少一档。
         "MiniMax-H3",
         "MiniMax-H3-2K",
-        # Meaicc Seedance 2.6：一个对外模型，720p→cc-sd2.6-720、1080p→cc-sd2.6-1080。
-        # 2026-12-21 接入时上游 1080p 无可用渠道，先只上 720p；白名单按对外模型登记，
-        # 1080p 恢复后由 seed-meaicc-seedance-26.py 打开，不在货架脚本里重复判断。
-        "seedance-2.6",
+        # Meaicc Seedance 2.6：2026-12-21 实测 1080p 无可用渠道、720p 未出片，已从线上
+        # 货架撤下。确认上游恢复前不要加回白名单，否则 pin 脚本会把它重新启用。
+        # Meaicc HappyWan：一个对外模型，480p / 720p / 1080p 三档分别路由到
+        # happywan-480 / happywan-720 / happywan-1080；三档已实测出片并按秒计费。
+        "happywan",
+        # Meaicc Seedance 2.5：一个对外模型，480p / 720p 两档分别路由到
+        # sd-2.5-d2 / sd-2.5-d3；两档已实测出片并按秒计费。内部键用 sd-2.5，
+        # 避开已退役的 Aigen seedance-2.5（同名会被货架脚本重新上架）。
+        "sd-2.5",
     },
 }
 
