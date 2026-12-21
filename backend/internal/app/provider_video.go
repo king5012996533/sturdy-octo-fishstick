@@ -694,7 +694,7 @@ func videoImageRole(input canvasGenerationInput, image providerMedia) string {
 
 func seedanceTaskImageRole(input canvasGenerationInput, image providerMedia) string {
 	role := videoImageRole(input, image)
-	if !isSeedance25Model(input.Config.Model) {
+	if !infersLegacyFrameImageRoles(input) {
 		return role
 	}
 	if role == "reference_image" && metadataString(input.Metadata, "videoEditOperation") != "reference_to_video" &&
@@ -713,6 +713,13 @@ func seedanceTaskImageRole(input canvasGenerationInput, image providerMedia) str
 		}
 	}
 	return role
+}
+
+// infersLegacyFrameImageRoles 报告该协议是否沿用创作页的图片角色语义：
+// 未显式指定首尾帧时，单图按首帧、双图按首尾帧，其余按参考图。客户端只把图片列表交给
+// 后端，角色由服务端补齐；不补齐会让图生视频在上游退化成纯参考图语义。
+func infersLegacyFrameImageRoles(input canvasGenerationInput) bool {
+	return isSeedance25Model(input.Config.Model) || model.ChannelInterfaceType(input.Config.InterfaceType) == model.ChannelInterfaceMeaiccVideo
 }
 
 func seedanceTaskOptions(input canvasGenerationInput) protocol.GenerationRequest {

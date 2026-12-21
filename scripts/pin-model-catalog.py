@@ -99,6 +99,10 @@ CATALOG: dict[str, set[str]] = {
         # 漏一个就会被这个脚本当成"超纲"下架，前台少一档。
         "MiniMax-H3",
         "MiniMax-H3-2K",
+        # Meaicc Seedance 2.6：一个对外模型，720p→cc-sd2.6-720、1080p→cc-sd2.6-1080。
+        # 2026-12-21 接入时上游 1080p 无可用渠道，先只上 720p；白名单按对外模型登记，
+        # 1080p 恢复后由 seed-meaicc-seedance-26.py 打开，不在货架脚本里重复判断。
+        "seedance-2.6",
     },
 }
 

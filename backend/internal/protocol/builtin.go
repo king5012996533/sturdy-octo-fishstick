@@ -953,7 +953,8 @@ func parseAudioResponse(payload map[string]any) (CreateResult, error) {
 }
 
 func normalizeStatus(raw string) Status {
-	switch strings.ToLower(strings.TrimSpace(raw)) {
+	normalized := strings.ToLower(strings.TrimSpace(raw))
+	switch normalized {
 	case "queued", "pending", "created", "submitted", "in_queue", "task_status_queued":
 		return StatusPending
 	case "running", "processing", "in_progress", "executing", "task_status_running":
@@ -967,6 +968,13 @@ func normalizeStatus(raw string) Status {
 	case "failed", "failure", "error", "expired", "timeout", "timed_out":
 		return StatusFailed
 	default:
+		// 部分上游把失败原因直接拼在状态里（如 "FAILED: 错误信息"），
+		// 只认精确值会让终态失败被回落成 pending，轮询一直挂到本地超时。
+		for _, prefix := range []string{"failed:", "failed ", "failure:", "failure ", "error:", "error "} {
+			if strings.HasPrefix(normalized, prefix) {
+				return StatusFailed
+			}
+		}
 		return ""
 	}
 }

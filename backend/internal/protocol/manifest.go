@@ -596,6 +596,9 @@ func (a manifestAdapter) parse(payload map[string]any, c PollContext) CreateResu
 	if message == "" {
 		message = firstPathValue(payload, response.MessagePaths...)
 	}
+	if status == StatusFailed && strings.TrimSpace(message) == "" && strings.TrimSpace(statusText) != "" {
+		message = strings.TrimSpace(statusText)
+	}
 	if manifestError(payload, response.ErrorPaths...) {
 		status = StatusFailed
 	}

@@ -363,6 +363,78 @@ func TestNewAPIChannel1AddsSeedanceContentAliasAndParsesDataURL(t *testing.T) {
 	}
 }
 
+func TestMeaiccVideoProtocolMapping(t *testing.T) {
+	adapter := officialPackageAdapter(t, "meaicc-video.beeftv-plugin", "meaicc-video")
+	spec, err := adapter.BuildCreate(context.Background(), RequestContext{Request: GenerationRequest{
+		Capability: CapabilityVideo, Model: "cc-sd2.6-720", Prompt: "苹果果茶广告", Duration: 5,
+		AspectRatio: "16:9", Resolution: "720p",
+		Images: []MediaReference{
+			{URL: "https://cdn.example/ref.png", Role: "reference_image", Order: 2},
+			{URL: "https://cdn.example/first.png", Role: "first_frame", Order: 1},
+		},
+		Videos: []MediaReference{{URL: "https://cdn.example/ref.mp4", Role: "reference_video", Order: 1}},
+		Audios: []MediaReference{{URL: "https://cdn.example/ref.mp3", Role: "reference_audio", Order: 1}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if spec.Method != "POST" || spec.Path != "/v1/videos" {
+		t.Fatalf("meaicc create = %s %s", spec.Method, spec.Path)
+	}
+	body := manifestTestBody(t, spec)
+	if body["model"] != "cc-sd2.6-720" {
+		t.Fatalf("meaicc model = %#v", body["model"])
+	}
+	input, _ := body["input"].(map[string]any)
+	if input["prompt"] != "苹果果茶广告" {
+		t.Fatalf("meaicc input.prompt = %#v", input["prompt"])
+	}
+	media, _ := input["media"].([]any)
+	if len(media) != 4 {
+		t.Fatalf("meaicc media = %#v", media)
+	}
+	wants := []struct{ kind, url string }{
+		{"first_frame", "https://cdn.example/first.png"},
+		{"reference_image", "https://cdn.example/ref.png"},
+		{"reference_video", "https://cdn.example/ref.mp4"},
+		{"reference_voice", "https://cdn.example/ref.mp3"},
+	}
+	for index, want := range wants {
+		item, _ := media[index].(map[string]any)
+		if item["type"] != want.kind || item["url"] != want.url {
+			t.Fatalf("meaicc media[%d] = %#v, want %s %s", index, item, want.kind, want.url)
+		}
+	}
+	parameters, _ := body["parameters"].(map[string]any)
+	if parameters["resolution"] != "720p" || parameters["ratio"] != "16:9" || parameters["duration"] != float64(5) {
+		t.Fatalf("meaicc parameters = %#v", parameters)
+	}
+
+	running, err := adapter.ParsePoll(context.Background(), PollContext{TaskID: "task-1"}, []byte(`{"id":"task-1","object":"","status":"RUNNING","seconds":0}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if running.Status != StatusProcessing {
+		t.Fatalf("meaicc running status = %q", running.Status)
+	}
+
+	done, err := adapter.ParsePoll(context.Background(), PollContext{TaskID: "task-1"}, []byte(`{"id":"task-1","object":"https://cdn.example/result.mp4","status":"SUCCEEDED","seconds":5}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if done.Status != StatusSucceeded || done.Result == nil || len(done.Result.Videos) != 1 || done.Result.Videos[0].URL != "https://cdn.example/result.mp4" {
+		t.Fatalf("meaicc success = %#v", done)
+	}
+
+	failed, err := adapter.ParsePoll(context.Background(), PollContext{TaskID: "task-1"}, []byte(`{"id":"task-1","object":"","status":"FAILED: content rejected","seconds":0}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if failed.Status != StatusFailed || !strings.Contains(failed.Message, "content rejected") {
+		t.Fatalf("meaicc failure = %#v", failed)
+	}
+}
+
 func TestOfficialWanProfilesUseMutuallyExclusiveReferenceFields(t *testing.T) {
 	video := officialPackageAdapter(t, "dashscope-wan-video.beeftv-plugin", "dashscope-wan-video")
 	videoSpec, err := video.BuildCreate(context.Background(), RequestContext{Request: GenerationRequest{

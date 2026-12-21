@@ -695,6 +695,35 @@ add({
 });
 
 add({
+  id: "meaicc-video", providerId: "meaicc-video", name: "Meaicc Seedance Video", vendor: "Meaicc", capability: "video",
+  baseUrl: "https://api.meaicc.com", auth: bearer, params: videoParams, requiresPublicMediaUrls: true,
+  notes: "该 profile 只覆盖 Meaicc /v1/videos 与 /v1/videos/{task_id} 的 Seedance 2.6 合同：媒体参考写在 input.media，参数写在 parameters，完成后的视频地址在响应的 object 字段。上游结果只缓存 10 小时，由宿主在轮询完成后立即下载持久化。",
+  create: jsonCreate("/v1/videos", {
+    model: ref("request.model"),
+    input: {
+      prompt: ref("request.prompt"),
+      media: omit({ $concatArrays: [
+        map(sorted(ref("request.images")), "media", { type: coalesce(ref("media.role"), "reference_image"), url: ref("media.value") }),
+        map(sorted(ref("request.videos")), "media", { type: "reference_video", url: ref("media.value") }),
+        map(sorted(ref("request.audios")), "media", { type: "reference_voice", url: ref("media.value") })
+      ] })
+    },
+    parameters: {
+      resolution: coalesce(ref("request.resolution"), "720p"),
+      ratio: coalesce(ref("request.aspectRatio"), "16:9"),
+      duration: conditional(gt(ref("request.duration"), 0), ref("request.duration"), 5)
+    }
+  }),
+  poll: { method: "GET", path: "/v1/videos/{{taskId}}" },
+  response: asyncResponse("video", {
+    taskId: coalesce(ref("response.id"), ref("response.task_id"), ref("response.taskId"), ref("taskId")),
+    videos: coalesce(ref("response.object"), ref("response.video_url"), ref("response.url")),
+    errorPaths: ["error.code", "code"],
+    messagePaths: ["error.message", "message", "fail_reason", "status"]
+  })
+});
+
+add({
   id: "newapi-video-generations-v1", providerId: "newapi-channel-2", name: "NewAPI Video Generations Channel 2", vendor: "NewAPI", capability: "video",
   baseUrl: "http://127.0.0.1:3000", auth: bearer, params: videoParams, requiresPublicMediaUrls: true,
   create: jsonCreate("/v1/video/generations", {

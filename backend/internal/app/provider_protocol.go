@@ -356,7 +356,7 @@ func protocolVideoImageReferences(input canvasGenerationInput) []protocol.MediaR
 	for index, value := range input.ReferenceImages {
 		item := protocolMediaReference(value, "image", index)
 		item.Role = videoImageRoleOrDefault(input, value, fallbackRole)
-		if isSeedance25Model(input.Config.Model) && item.Role == "" {
+		if infersLegacyFrameImageRoles(input) && item.Role == "" {
 			item.Role = seedanceTaskImageRole(input, value)
 		}
 		if item.URL != "" || item.DataURL != "" {

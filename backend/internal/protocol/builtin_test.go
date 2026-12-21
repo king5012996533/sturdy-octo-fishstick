@@ -634,7 +634,7 @@ func TestAsyncMediaPollRejectsUnsupportedCapability(t *testing.T) {
 }
 
 func TestNormalizeStatusTreatsTimeoutAsTerminalFailure(t *testing.T) {
-	for _, raw := range []string{"timeout", "TIMEOUT", "timed_out"} {
+	for _, raw := range []string{"timeout", "TIMEOUT", "timed_out", "FAILED: content rejected", "error: upstream unavailable"} {
 		if status := normalizeStatus(raw); status != StatusFailed {
 			t.Fatalf("normalizeStatus(%q) = %q, want %q", raw, status, StatusFailed)
 		}
