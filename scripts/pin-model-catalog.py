@@ -111,6 +111,9 @@ CATALOG: dict[str, set[str]] = {
         # Meaicc PixVerse V7：720p、3–60 秒，按条计价（2000 分/条）。已实测 60 秒
         # 720p 出片；单模型不拆分辨率变体，内部键避开上游 cc- 前缀。
         "pixverse-v7",
+        # Meaicc Seedance 2.6 Flash：720p、4–30 秒，按条计价（990 分/条）。2026-12-23
+        # 已实测 7 图 28 秒、10 图 30 秒出片；上游标识 cc-sd2.6-flash-t-720。
+        "sd-2.6-flash",
     },
 }
 
